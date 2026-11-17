@@ -28,7 +28,8 @@
 
 ## Screens (low-fidelity prototype)
 
-1. **Login / sign-up** — role identifier (Student / Faculty / Staff / Guard / Other)
+1. **Login** — email and password only.
+   **Create account** — full name, university email, password, and user type (Student / Faculty / Staff / Guard / Other), chosen **once** here. Vendor accounts are set up by the QuickBite team (admin), not through sign-up.
 2. **Home** — list of stores
 3. **Store Menu** — dishes with price and availability
 4. **Order Details** — cart, total, pickup-slot picker
@@ -39,13 +40,18 @@
 
 ## MVP scope
 
-In: screens 1–8, one campus (Alangilan), mocked or sandbox payment.
+In: screens 1–8, one campus (Alangilan), mocked or sandbox payment. **Phone only** (Android first): on wider screens the app shows as a phone-width column.
 
 Out for now: delivery to classrooms, multiple campuses, loyalty points, ratings and reviews.
 
 ## Open questions
 
+- Should sign-up require a `@g.batstate-u.edu.ph` email? Some guards and canteen staff may not have one.
+- Can a user change their user type later (e.g. a student who becomes staff)? Prototype: no.
+
 - Final commission rate and pickup-slot fee (see `business-model.md`).
 - Payment integration path (GCash / Maya merchant API vs. manual confirmation).
 - Vendor requirements: smartphone and stable internet at each stall.
-- Pickup slot length and how many orders a stall can take per slot.
+- Pickup slot length and how many orders a stall can take per slot (prototype uses 10 min and 8 orders).
+- Refund on cancel: the rule says the pickup-slot fee is refunded; the prototype refunds the full amount because nothing is cooked yet. Confirm.
+- What happens to orders nobody picks up after the slot ends.

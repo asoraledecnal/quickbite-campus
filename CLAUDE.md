@@ -10,8 +10,11 @@ Read `README.md` and everything in `docs/` before making product decisions.
 
 ## Current state
 
-- Concept, survey validation, and a low-fidelity prototype exist. **No application code yet.**
-- The tech stack is **not chosen yet**. Ask before scaffolding. Lance has worked with Flutter before, so Flutter (Android first, tested on an Infinix phone) is a reasonable default to propose, with Firebase or Supabase as a backend option.
+- Concept, survey validation, low-fidelity prototype, **design system** (`docs/design-system.md`, QuickBite orange to match the logo and pitch; BatStateU gold for "Ready") and **hi-fi mockups** (`design/hifi/index.html`) exist.
+- **Stack chosen (Nov 17, 2026): Flutter 3.50**, Android first, Chrome for quick demos. SDK at `~/development/flutter` (add `~/development/flutter/bin` to PATH). Android SDK not installed yet.
+- **Backend: local demo data** behind `QuickBiteRepository` (`app/lib/data/`). Firebase or Supabase later.
+- App prototype v0.1 in `app/` covers all 8 MVP screens. See `app/README.md`.
+- Flutter 3.50 note: import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated since 3.47).
 
 ## Rules
 
@@ -36,13 +39,15 @@ Starter skills live in `.claude/skills/`. Claude Code loads them automatically. 
 
 | Skill | Use it when | Status |
 |---|---|---|
-| `design-system` | Setting or changing colors, fonts, spacing, components | Starter — tokens still to be chosen with the team |
+| `design-system` | Setting or changing colors, fonts, spacing, components | v0.2 QuickBite orange (team decision, Nov 17 2026) |
 | `hifi-design` | Turning a low-fidelity wireframe into a high-fidelity screen | Starter |
-| `flutter-screen` | Building an app screen in code from a hi-fi design | Starter — depends on stack choice |
+| `flutter-screen` | Building an app screen in code from a hi-fi design | Flutter chosen |
 | `data-model` | Designing or changing the database (stores, menu, orders, slots) | Starter |
 | `order-logic` | Pickup slots, order status, cancellation and refund rules | Starter |
 | `payment-mock` | Payment screens and the GCash / Maya mock or sandbox | Starter |
 | `survey-analysis` | Updating survey numbers from a new Google Form export | Starter |
+| `flutter-build-responsive-layout` | Layouts that must work on every phone size (official Flutter skill; don't lock orientation) | Installed from flutter/agent-plugins (BSD-3), see its SOURCE.md |
+| `qa-test-planner` | Test plans, manual test cases, regression suites, bug reports (call it by name: `/qa-test-planner`) | Installed from softaworks/agent-toolkit (MIT), see its SOURCE.md |
 
 Suggested order: `design-system` → `hifi-design` → (choose stack) → `data-model` → `order-logic` → `flutter-screen` → `payment-mock`.
 

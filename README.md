@@ -64,8 +64,11 @@ Proposed (not final): a small per-order commission from vendors, plus an optiona
 - [x] Low-fidelity prototype (Home, Store Menu, Order Details, Payment, Order Confirmed)
 - [x] Preliminary and midterm pitches
 - [ ] Digitize vendor survey results
-- [ ] Choose tech stack
-- [ ] Build MVP (customer app + vendor view)
+- [x] Design system (BatStateU theme) and high-fidelity screens (`design/hifi/`)
+- [x] Choose tech stack: Flutter, local demo data first
+- [x] MVP prototype v0.1 (customer app + vendor view, mock payment) in `app/`
+- [ ] Real backend (Firebase or Supabase) and Android build on the test phone
+- [ ] Usability test with campus users and vendors
 
 ## Repository layout
 
@@ -74,9 +77,14 @@ Proposed (not final): a small per-order commission from vendors, plus an optiona
 ├── README.md                     # This file
 ├── CLAUDE.md                     # Project context for Claude Code
 ├── .claude/skills/               # Claude Code skills (design-system, hifi-design, ...)
+├── app/                          # Flutter app (see app/README.md)
+├── design/hifi/                  # High-fidelity mockups (open index.html)
 └── docs/
     ├── product-requirements.md   # Users, features, screens, MVP scope
     ├── user-flow.md              # Customer and vendor flows (Mermaid)
+    ├── design-system.md          # Colors, type, components (BatStateU theme)
+    ├── data-model.md             # Entities and access rules
+    ├── qa/                       # Test plan, test cases, regression suite, bug reports, test runs
     ├── market-validation.md      # Survey results
     ├── business-model.md         # Revenue model (draft)
     └── team.md                   # Roles and responsibilities
