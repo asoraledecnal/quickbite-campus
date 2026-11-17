@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickBite Campus Hi-Fi</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+ body{background:var(--background);padding:32px 24px}
+ header{max-width:1200px;margin:0 auto 24px}
+ .grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
+ figure{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px}
+ figure img{width:100%;border-radius:12px;display:block}
+ figcaption{margin-top:10px;font-size:14px;font-weight:600}
+ figcaption span{display:block;font-weight:400;font-size:12px;color:var(--text-muted)}
+ a{color:inherit;text-decoration:none}
+ .sw{display:inline-flex;gap:6px;margin-top:10px}.sw i{width:28px;height:28px;border-radius:6px;border:1px solid var(--border)}
+</style></head>
+<body>
+<header>
+ <div class="h1">QuickBite Campus — high-fidelity screens</div>
+ <p class="body muted" style="margin-top:6px;max-width:720px">QuickBite orange theme (matches the logo and pitch deck), with BatStateU gold for the Ready badge at 360×800. Built from the Assignment 3 low-fi wireframes. Tokens: <code>docs/design-system.md</code>. Stall names, dishes and prices are <b>sample content for the mockup only</b>; the ₱2 pickup-slot fee is the example figure from the business model, not final.</p>
+ <div class="sw"><i style="background:#EA580C"></i><i style="background:#C2410C"></i><i style="background:#9A3412"></i><i style="background:#FFF1E8"></i><i style="background:#F5B800"></i><i style="background:#F7F5F3"></i><i style="background:#1E293B"></i><i style="background:#1B7A43"></i></div>
+</header>
+<div class="grid">
+ <a href="01-login.html"><figure><img src="png/01-login.png" alt=""><figcaption>1. Login<span>Role picker: Student, Faculty, Staff, Guard, Other</span></figcaption></figure></a>
+ <a href="02-home.html"><figure><img src="png/02-home.png" alt=""><figcaption>2. Home<span>Stall list with open, busy and closed states</span></figcaption></figure></a>
+ <a href="03-store-menu.html"><figure><img src="png/03-store-menu.png" alt=""><figcaption>3. Store Menu<span>Available, few left and sold-out items</span></figcaption></figure></a>
+ <a href="04-order-details.html"><figure><img src="png/04-order-details.png" alt=""><figcaption>4. Order Details<span>Pickup slots: full, selected, few left</span></figcaption></figure></a>
+ <a href="04b-order-empty.html"><figure><img src="png/04b-order-empty.png" alt=""><figcaption>4b. Empty order<span>State</span></figcaption></figure></a>
+ <a href="05-payment.html"><figure><img src="png/05-payment.png" alt=""><figcaption>5. Payment<span>GCash / Maya, labelled as demo</span></figcaption></figure></a>
+ <a href="05b-payment-failed.html"><figure><img src="png/05b-payment-failed.png" alt=""><figcaption>5b. Payment failed<span>State, slot held for 5 min</span></figcaption></figure></a>
+ <a href="06-order-confirmed.html"><figure><img src="png/06-order-confirmed.png" alt=""><figcaption>6. Order Confirmed<span>Code + QR for pickup</span></figcaption></figure></a>
+ <a href="07-order-tracking.html"><figure><img src="png/07-order-tracking.png" alt=""><figcaption>7. Order Tracking<span>Ready for pickup state</span></figcaption></figure></a>
+ <a href="08-vendor-dashboard.html"><figure><img src="png/08-vendor-dashboard.png" alt=""><figcaption>8. Vendor Dashboard<span>Cook counts per slot, order actions</span></figcaption></figure></a>
+ <a href="08b-vendor-stock.html"><figure><img src="png/08b-vendor-stock.png" alt=""><figcaption>8b. Menu &amp; stock<span>Sold-out toggle</span></figcaption></figure></a>
+</div>
+</body></html>
