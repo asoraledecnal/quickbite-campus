@@ -1,2 +1,83 @@
-# quickbite-campus
-QuickBite Campus — campus food pre-ordering app for BatStateU Alangilan by PreBite Solutions (ENGG 405 Technopreneurship)
+# QuickBite Campus
+
+**Order canteen food ahead. Pick it up on time.**
+
+QuickBite Campus is a food pre-ordering app for everyone at Batangas State University – Alangilan Campus: students, faculty, staff, and security guards. Users see a live menu, order before their break starts, pick a pickup time, and pay by phone. Vendors see orders early, so they cook the right amount.
+
+Built by **PreBite Solutions** for ENGG 405 – Technopreneurship (IT-NT-4104).
+
+---
+
+## The problem
+
+Breaks between classes are short, often 10–15 minutes inside 3–4 hour class blocks, and canteen lines eat most of that time.
+
+- **Long lines:** 68% of surveyed users say long lines cut into their time to eat or rest.
+- **Unknown menus:** 81% go to the canteen without knowing what is available.
+- **Sold-out favorites:** popular dishes run out early ("Often tortang talong gets sold out quick." — survey respondent).
+- **Vendor guesswork:** stalls can't see demand ahead of time, so food either runs out or goes to waste.
+
+## The solution
+
+| Feature | What it does |
+|---|---|
+| Live menu | Shows each stall's dishes with available / sold-out status. |
+| Order ahead | Add food to an order before the break starts. |
+| Pickup time | Choose a pickup slot so the food is ready on arrival. |
+| Phone payment | Pay in the app (e.g. GCash / Maya). |
+| Vendor view | Stalls see incoming orders and counts early to plan cooking. |
+
+See [`docs/product-requirements.md`](docs/product-requirements.md) for user roles, screens, and MVP scope, and [`docs/user-flow.md`](docs/user-flow.md) for the ordering flow.
+
+## Market validation
+
+Customer survey (Google Form), 48 responses, 47 from Alangilan Campus:
+
+| Finding | Result |
+|---|---|
+| Would use QuickBite Campus | 70% yes (33), 28% maybe (13), 1 no |
+| Go to the canteen without knowing what's available | 81% |
+| Okay paying through their phone | 81% |
+| Want to choose a pickup time | 74% |
+| Long lines cut into time to eat or rest | 68% |
+
+Details in [`docs/market-validation.md`](docs/market-validation.md). The paper vendor survey has not been digitized yet.
+
+## How we earn
+
+Proposed (not final): a small per-order commission from vendors, plus an optional, refundable pickup-slot fee. Exact rates are still for the team to agree on. See [`docs/business-model.md`](docs/business-model.md).
+
+## Team — PreBite Solutions
+
+| Role | Name |
+|---|---|
+| CEO | Lance Edward V. Dela Rosa |
+| COO | Ronel Angelo P. Sales |
+| CTO | Saara Jane Fermo |
+| CMO | Ryu Alexander G. Macatangay |
+| CFO | Ma. Fe A. Tenorio |
+| CIO | Von Ian Chris M. Lozano |
+
+## Project status
+
+- [x] Venture idea chosen and validated with a customer survey
+- [x] Low-fidelity prototype (Home, Store Menu, Order Details, Payment, Order Confirmed)
+- [x] Preliminary and midterm pitches
+- [ ] Digitize vendor survey results
+- [ ] Choose tech stack
+- [ ] Build MVP (customer app + vendor view)
+
+## Repository layout
+
+```
+.
+├── README.md                     # This file
+├── CLAUDE.md                     # Project context for Claude Code
+├── .claude/skills/               # Claude Code skills (design-system, hifi-design, ...)
+└── docs/
+    ├── product-requirements.md   # Users, features, screens, MVP scope
+    ├── user-flow.md              # Customer and vendor flows (Mermaid)
+    ├── market-validation.md      # Survey results
+    ├── business-model.md         # Revenue model (draft)
+    └── team.md                   # Roles and responsibilities
+```
