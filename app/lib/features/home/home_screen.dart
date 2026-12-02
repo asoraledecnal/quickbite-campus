@@ -36,7 +36,13 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!s.approved) return false; // new stalls wait for the QuickBite team
       if (q.isEmpty) return true;
       return s.name.toLowerCase().contains(q) || repo.menuFor(s.id).any((m) => m.name.toLowerCase().contains(q));
-    }).toList();
+    }).toList()
+      // Open stalls first, then by name.
+      ..sort((a, b) {
+        final now = repo.now();
+        final open = (b.isOpenAt(now) ? 1 : 0) - (a.isOpenAt(now) ? 1 : 0);
+        return open != 0 ? open : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
 
     return Scaffold(
       body: Column(children: [

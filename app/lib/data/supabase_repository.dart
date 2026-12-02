@@ -94,8 +94,9 @@ class SupabaseRepository extends QuickBiteRepository {
     if (_db.auth.currentSession == null) return;
     try {
       final results = await Future.wait<dynamic>(<Future<dynamic>>[
-        _db.from('stores').select().order('id'),
-        _db.from('menu_items').select().order('id'),
+        // Note: order() is DESCENDING unless ascending: true is given.
+        _db.from('stores').select().order('name', ascending: true),
+        _db.from('menu_items').select().order('category', ascending: true).order('name', ascending: true),
         _db.rpc('stock_today'),
         _db.rpc('slot_counts'),
         // Last 30 days is enough for the Orders tab and the vendor's day.
@@ -103,7 +104,7 @@ class SupabaseRepository extends QuickBiteRepository {
             .from('orders')
             .select('*, order_items(*)')
             .gte('created_at', DateTime.now().toUtc().subtract(const Duration(days: 30)).toIso8601String())
-            .order('created_at'),
+            .order('created_at', ascending: true),
       ]);
       final sold = {
         for (final r in (results[2] as List)) r['menu_item_id'] as String: (r['sold'] as num).toInt(),

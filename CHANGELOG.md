@@ -8,6 +8,14 @@ APK names: `QuickBite-Campus-v<version>-<backend>-arm64.apk`
 - `supabase` = live database (needs `app/env.json`, not in git)
 - `lunchtime-demo` = demo data, clock starts at 11:30 so the stalls are open
 
+## 0.3.1 (Dec 2, 2026)
+
+Found in the first live test on a phone (order QB-2878, live tracking OK).
+
+- Stalls, dishes and orders came out in reverse order (Supabase sorts
+  descending unless told otherwise). Now: open stalls first, then by name;
+  dishes by category and name.
+
 ## 0.3.0 (Dec 2, 2026)
 
 Live backend and vendor tools.
