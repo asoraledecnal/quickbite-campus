@@ -7,8 +7,7 @@ library;
 
 import 'models.dart';
 
-/// PLACEHOLDER: ₱2.00 is the example figure from docs/business-model.md.
-/// The team has not agreed on the final fee.
+/// ₱2.00 per order, confirmed by the team on Dec 2, 2026 (docs/business-model.md).
 const int kPickupSlotFee = 200;
 
 class OrderRuleException implements Exception {

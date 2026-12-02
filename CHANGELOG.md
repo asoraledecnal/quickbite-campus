@@ -8,6 +8,12 @@ APK names: `QuickBite-Campus-v<version>-<backend>-arm64.apk`
 - `supabase` = live database (needs `app/env.json`, not in git)
 - `lunchtime-demo` = demo data, clock starts at 11:30 so the stalls are open
 
+## 0.3.2 (Dec 2, 2026)
+
+- The ₱2 pickup-slot fee (now confirmed, with the 5% vendor commission) is
+  explained above the pickup times, and the payment screen shows
+  "Food ₱X + pickup-slot fee ₱2.00".
+
 ## 0.3.1 (Dec 2, 2026)
 
 Found in the first live test on a phone (order QB-2878, live tracking OK).

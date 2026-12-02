@@ -105,8 +105,10 @@ void main() {
 
     final slot = repo.slotsFor('s1').firstWhere((s) => !s.isFull);
     await tap(tester, find.text('${clock(slot.start)} – ${clock(slot.end)}'));
+    expect(find.byKey(const Key('slotFeeNotice')), findsOneWidget, reason: 'the ₱2 slot fee is explained before paying');
     await tap(tester, find.byKey(const Key('proceedToPay')));
     expect(find.text('DEMO'), findsOneWidget);
+    expect(find.textContaining('pickup-slot fee ₱2.00'), findsOneWidget);
     await tap(tester, find.byKey(const Key('pay')));
 
     expect(find.text('Order confirmed!'), findsOneWidget);

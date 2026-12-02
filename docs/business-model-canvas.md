@@ -3,8 +3,7 @@
 PreBite Solutions · ENGG 405 Technopreneurship · Draft for the final pitch (Dec 2026)
 
 > Status: draft from `business-model.md`, `market-validation.md` and `product-requirements.md`.
-> Commission 5% per order: team and Ma'am Gly agreed (Lance, Dec 2, 2026, to double-check the exact figure).
-> Pickup-slot fee ₱2: still the midterm example; team to confirm.
+> Commission 5% per order and pickup-slot fee ₱2: confirmed (Lance, Dec 2, 2026).
 
 ## 1. Customer segments
 - Everyone who eats at BatStateU Alangilan: students, faculty, staff and security guards (people with short breaks between classes or shifts).

@@ -64,6 +64,15 @@ class OrderDetailsScreen extends StatelessWidget {
             Notice(error: true, icon: Icons.error_outline, child: Text('Sold out now: ${soldOut.join(', ')}. Remove it to continue.')),
           ],
           const SectionTitle('Pickup time', trailing: 'Today'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Notice(
+              key: const Key('slotFeeNotice'),
+              icon: Icons.schedule_outlined,
+              child: Text('Reserving a pickup time costs ${peso(kPickupSlotFee)} per order. '
+                  'You get it back if you cancel before the stall starts cooking.'),
+            ),
+          ),
           if (slots.isEmpty)
             const Notice(child: Text('No pickup times left today for this stall.'))
           else

@@ -26,7 +26,7 @@ drop table if exists public.profiles cascade;
 drop table if exists public.stores cascade;
 
 -- ---------- settings ----------
--- PLACEHOLDERS until the team agrees (see docs/business-model.md).
+-- Slot fee ₱2 confirmed Dec 2, 2026 (docs/business-model.md); capacity is still a placeholder.
 -- Keep in sync with kPickupSlotFee and kSlotCapacity in the app.
 create or replace function public.qb_slot_fee() returns int language sql immutable as $$ select 200 $$;      -- ₱2.00
 create or replace function public.qb_slot_capacity() returns int language sql immutable as $$ select 8 $$;

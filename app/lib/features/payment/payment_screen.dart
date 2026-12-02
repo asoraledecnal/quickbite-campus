@@ -71,6 +71,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: Column(children: [
               Text('Amount to pay', style: AppText.caption.copyWith(color: AppColors.textMuted)),
               Text(peso(session.cartTotal), style: AppText.display.copyWith(letterSpacing: 0)),
+              Text('Food ${peso(session.cartSubtotal)} + pickup-slot fee ${peso(kPickupSlotFee)}',
+                  key: const Key('payBreakdown'),
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),
               if (store != null && slot != null)
                 Text('${store.name} · Pickup ${slotRange(slot.start, slot.end)}',
                     textAlign: TextAlign.center, style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),

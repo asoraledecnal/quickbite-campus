@@ -71,7 +71,7 @@ Out for now: delivery to classrooms, multiple campuses, loyalty points, ratings 
 ## Open questions
 
 - Can a user change their user type later (e.g. a student who becomes staff)? Prototype: no.
-- Final commission rate (5% agreed, being double-checked) and pickup-slot fee (₱2, to confirm). See `business-model-canvas.md`.
+- ~~Commission and slot fee~~: decided, 5% commission and ₱2 pickup-slot fee (Dec 2, 2026).
 - Payment integration path (GCash / Maya merchant API vs. manual confirmation).
 - Vendor requirements: smartphone and stable internet at each stall.
 - Refund on cancel: the rule says the pickup-slot fee is refunded; the prototype refunds the full amount because nothing is cooked yet. Confirm.
