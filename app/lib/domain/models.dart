@@ -23,11 +23,16 @@ class AppUser {
     required this.email,
     required this.role,
     this.storeId,
+    this.username,
   });
 
   final String id;
   final String name;
   final String email;
+
+  /// Optional short login name: the SR-Code for students (e.g. 23-02199),
+  /// a nickname or employee ID for others, any name for vendors.
+  final String? username;
   final UserRole role;
   final String? storeId;
 

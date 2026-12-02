@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quickbite_campus/data/repository.dart';
+import 'package:quickbite_campus/data/seed.dart' show kDemoPassword;
 import 'package:quickbite_campus/data/supabase_repository.dart';
 import 'package:quickbite_campus/domain/models.dart';
 import 'package:quickbite_campus/domain/order_rules.dart';
@@ -41,8 +42,16 @@ void main() {
       expect(() => repo.saveMenuItem(draft(limit: 0)), throwsA(isA<OrderRuleException>()));
     });
 
-    test('a removed dish leaves the menu but past orders still find it', () async {
-      await repo.removeMenuItem('m1');
+    test('a dish no order used is erased for good', () async {
+      final added = await repo.saveMenuItem(draft());
+      expect(await repo.deleteMenuItem(added.id), isTrue);
+      expect(repo.menuItem(added.id), isNull);
+      expect(repo.menuFor('s1').any((m) => m.id == added.id), isFalse);
+    });
+
+    test('a dish past orders used leaves the menu but the orders still find it', () async {
+      // m1 is in a demo order (QB-4826).
+      expect(await repo.deleteMenuItem('m1'), isFalse);
       expect(repo.menuFor('s1').any((m) => m.id == 'm1'), isFalse);
       expect(repo.menuItem('m1'), isNotNull);
     });
@@ -63,9 +72,33 @@ void main() {
     });
 
     test('a removed dish cannot be ordered even if it is in a cart', () async {
-      await repo.removeMenuItem('m1');
+      await repo.deleteMenuItem('m1');
       final items = [const OrderItem(menuItemId: 'm1', name: 'Chicken adobo with rice', unitPrice: 7500, quantity: 1)];
       expect(OrderRules.soldOutItems(items, repo.menuItem), ['Chicken adobo with rice']);
+    });
+  });
+
+  group('sign in with SR-Code, username or stall name', () {
+    test('a student signs in with their SR-Code', () {
+      repo.createAccount(name: 'Ana Reyes', email: 'ana@g.batstate-u.edu.ph', password: 'password1',
+          role: UserRole.student, username: '23-02199');
+      expect(repo.signIn('23-02199', 'password1')?.email, 'ana@g.batstate-u.edu.ph');
+      expect(repo.signIn('23-02199', 'wrong'), isNull);
+    });
+
+    test('usernames are unique and have a safe format', () {
+      repo.createAccount(name: 'Ana Reyes', email: 'ana@g.batstate-u.edu.ph', password: 'password1',
+          role: UserRole.student, username: 'ana');
+      expect(() => repo.createAccount(name: 'Ana Two', email: 'ana2@gmail.com', password: 'password1',
+          role: UserRole.staff, username: 'ANA'), throwsA(isA<OrderRuleException>()));
+      expect(() => repo.createAccount(name: 'Bad', email: 'bad@gmail.com', password: 'password1',
+          role: UserRole.staff, username: 'a b'), throwsA(isA<OrderRuleException>()));
+      expect(LoginRules.problem('23-02199'), isNull);
+      expect(LoginRules.problem('x@y'), isNotNull);
+    });
+
+    test('a vendor signs in with the stall name', () {
+      expect(repo.signIn('rice meals stall', kDemoPassword)?.storeId, 's1');
     });
   });
 
@@ -126,6 +159,17 @@ void main() {
     expect(find.text('Accepting orders'), findsOneWidget);
     expect(find.text("Aling Nena's"), findsOneWidget);
     expect(repo.stores.any((s) => s.name == "Aling Nena's"), isTrue);
+  });
+
+  testWidgets('vendor deletes a dish from its edit screen', (tester) async {
+    final repo = await startApp(tester);
+    await tap(tester, find.byKey(const Key('demoVendor')));
+    await tap(tester, find.text('Menu & stock'));
+    await tap(tester, find.byKey(const Key('dish-m6')));
+    await tap(tester, find.byKey(const Key('deleteDish')));
+    await tap(tester, find.byKey(const Key('confirmDelete')));
+    expect(repo.menuItem('m6'), isNull, reason: 'Extra rice is in no order, so it is erased');
+    expect(find.text('Extra rice deleted.'), findsOneWidget);
   });
 
   testWidgets('vendor renames the stall', (tester) async {

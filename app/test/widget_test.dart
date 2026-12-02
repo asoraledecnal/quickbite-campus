@@ -43,7 +43,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('email')), 'nobody@g.batstate-u.edu.ph');
     await tester.enterText(find.byKey(const Key('password')), 'wrongpass');
     await tap(tester, find.byKey(const Key('signIn')));
-    expect(find.text('Wrong email or password.'), findsOneWidget);
+    expect(find.text('Wrong login or password.'), findsOneWidget);
   });
 
   testWidgets('create account: user type is chosen here and kept', (tester) async {

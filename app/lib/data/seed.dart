@@ -120,6 +120,6 @@ const kDemoCustomerEmail = 'juan.delacruz@g.batstate-u.edu.ph';
 const kDemoVendorEmail = 'ricemeals@vendor.quickbite.demo';
 
 List<(AppUser, String)> seedAccounts() => [
-      (const AppUser(id: 'u-juan', name: 'Juan Dela Cruz', email: kDemoCustomerEmail, role: UserRole.student), kDemoPassword),
+      (const AppUser(id: 'u-juan', name: 'Juan Dela Cruz', email: kDemoCustomerEmail, role: UserRole.student, username: '23-00001'), kDemoPassword),
       (const AppUser(id: 'vendor-s1', name: 'Rice Meals Stall', email: kDemoVendorEmail, role: UserRole.vendor, storeId: 's1'), kDemoPassword),
     ];

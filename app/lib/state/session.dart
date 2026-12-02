@@ -24,7 +24,7 @@ class Session extends ChangeNotifier {
   /// Returns an error message, or null on success.
   String? signIn({required String email, required String password}) {
     final u = repo.signIn(email, password);
-    if (u == null) return 'Wrong email or password.';
+    if (u == null) return 'Wrong login or password.';
     user = u;
     notifyListeners();
     return null;
@@ -32,9 +32,9 @@ class Session extends ChangeNotifier {
 
   /// Creates the account (role chosen here) and signs in.
   /// Returns an error message, or null on success.
-  String? createAccount({required String name, required String email, required String password, required UserRole role}) {
+  String? createAccount({required String name, required String email, required String password, required UserRole role, String? username}) {
     try {
-      user = repo.createAccount(name: name, email: email, password: password, role: role);
+      user = repo.createAccount(name: name, email: email, password: password, role: role, username: username);
     } on OrderRuleException catch (e) {
       return e.message;
     }
@@ -44,10 +44,11 @@ class Session extends ChangeNotifier {
 
   /// Async sign-in used by the login screen (works with the demo data and
   /// with Supabase). Returns an error message, or null on success.
+  /// [email] may also be a username, SR-Code or stall name.
   Future<String?> signInAsync({required String email, required String password}) async {
     try {
       final u = await repo.signInAsync(email, password);
-      if (u == null) return 'Wrong email or password.';
+      if (u == null) return 'Wrong login or password.';
       user = u;
     } on OrderRuleException catch (e) {
       return e.message;
@@ -57,9 +58,9 @@ class Session extends ChangeNotifier {
   }
 
   /// Async version of [createAccount] for the sign-up screen.
-  Future<String?> createAccountAsync({required String name, required String email, required String password, required UserRole role}) async {
+  Future<String?> createAccountAsync({required String name, required String email, required String password, required UserRole role, String? username}) async {
     try {
-      user = await repo.createAccountAsync(name: name, email: email, password: password, role: role);
+      user = await repo.createAccountAsync(name: name, email: email, password: password, role: role, username: username);
     } on OrderRuleException catch (e) {
       return e.message;
     }
@@ -77,9 +78,11 @@ class Session extends ChangeNotifier {
     required String location,
     required int opensAt,
     required int closesAt,
+    String? username,
   }) async {
     try {
       user = await repo.createVendorAccountAsync(
+        username: username,
         name: name,
         email: email,
         password: password,

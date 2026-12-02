@@ -221,26 +221,35 @@ class _DishEditScreenState extends State<DishEditScreen> with _PhotoEditing {
     }
   }
 
-  Future<void> _remove() async {
+  Future<void> _delete() async {
+    final name = widget.item!.name;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Remove ${widget.item!.name}?'),
-        content: const Text('Customers will no longer see it. Past orders keep it. To bring it back, add it again.'),
+        title: Text('Delete $name?'),
+        content: const Text('It leaves your menu and customers can no longer order it. This cannot be undone. Orders already placed keep their receipt.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
-          TextButton(key: const Key('confirmRemove'), onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
+          TextButton(
+            key: const Key('confirmDelete'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primaryDark),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
     if (yes != true || !mounted) return;
+    setState(() => _saving = true);
     try {
-      await context.read<QuickBiteRepository>().removeMenuItem(widget.item!.id);
+      await context.read<QuickBiteRepository>().deleteMenuItem(widget.item!.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${widget.item!.name} removed from your menu.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name deleted.')));
       Navigator.pop(context);
     } on OrderRuleException catch (e) {
       if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -345,11 +354,15 @@ class _DishEditScreenState extends State<DishEditScreen> with _PhotoEditing {
               ),
               if (!_isNew) ...[
                 const SizedBox(height: 8),
-                TextButton.icon(
-                  key: const Key('removeDish'),
-                  onPressed: busy ? null : _remove,
+                OutlinedButton.icon(
+                  key: const Key('deleteDish'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryDark,
+                    side: const BorderSide(color: AppColors.primaryDark),
+                  ),
+                  onPressed: busy ? null : _delete,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove from menu'),
+                  label: const Text('Delete dish'),
                 ),
               ],
             ],

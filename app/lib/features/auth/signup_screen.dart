@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../data/repository.dart';
+import '../../data/repository.dart' show LoginRules, QuickBiteRepository;
 import '../../domain/models.dart';
 import '../../state/session.dart';
 import '../../widgets/common.dart';
@@ -31,6 +31,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  final _username = TextEditingController();
   final _stallName = TextEditingController();
   final _location = TextEditingController(text: 'Main canteen');
   _AccountKind _kind = _AccountKind.customer;
@@ -48,7 +49,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _password, _confirm, _stallName, _location]) {
+    for (final c in [_name, _email, _password, _confirm, _username, _stallName, _location]) {
       c.dispose();
     }
     super.dispose();
@@ -75,8 +76,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
             location: _location.text,
             opensAt: _minutes(_opens),
             closesAt: _minutes(_closes),
+            username: _username.text,
           )
-        : await session.createAccountAsync(name: _name.text, email: _email.text, password: _password.text, role: _role!);
+        : await session.createAccountAsync(
+            name: _name.text, email: _email.text, password: _password.text, role: _role!, username: _username.text);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -84,6 +87,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
     });
     if (err == null) context.go(_vendor ? '/vendor' : '/home');
   }
+
+  String get _usernameLabel => _vendor
+      ? 'Username (optional)'
+      : _role == UserRole.student
+          ? 'SR-Code (optional)'
+          : 'Username or nickname (optional)';
+
+  String get _usernameHint => _vendor
+      ? 'nenas-ricemeals'
+      : _role == UserRole.student
+          ? '23-02199'
+          : 'jdelacruz';
 
   Future<void> _pickTime(bool opening) async {
     final t = await showTimePicker(context: context, initialTime: opening ? _opens : _closes);
@@ -153,6 +168,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   hintText: _vendor ? 'yourname@gmail.com' : 'name@g.batstate-u.edu.ph',
                 ),
                 validator: validateEmail,
+              ),
+              FieldLabel(_usernameLabel),
+              TextFormField(
+                key: const Key('su-username'),
+                controller: _username,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newUsername],
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.badge_outlined), hintText: _usernameHint),
+                validator: LoginRules.problem,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 2),
+                child: Text('Optional. You can sign in with this instead of your email.', style: muted),
               ),
               const FieldLabel('Password'),
               TextFormField(

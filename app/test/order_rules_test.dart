@@ -202,7 +202,7 @@ void main() {
 
     test('wrong password is rejected', () {
       expect(repo.signIn('maria.santos@g.batstate-u.edu.ph', 'nope'), isNull);
-      expect(session.signIn(email: 'maria.santos@g.batstate-u.edu.ph', password: 'nope'), 'Wrong email or password.');
+      expect(session.signIn(email: 'maria.santos@g.batstate-u.edu.ph', password: 'nope'), 'Wrong login or password.');
     });
 
     test('same email cannot sign up twice', () {

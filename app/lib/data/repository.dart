@@ -14,12 +14,14 @@ abstract class QuickBiteRepository extends ChangeNotifier {
 
   // ---- Accounts (demo: in memory; real backend: Firebase / Supabase Auth) ----
 
-  /// Returns the user, or null when the email or password is wrong.
-  AppUser? signIn(String email, String password);
+  /// Returns the user, or null when the login or password is wrong.
+  /// [login] is the email, the username (SR-Code for students), or a
+  /// vendor's stall name.
+  AppUser? signIn(String login, String password);
 
   /// Creates a customer account. The role is chosen here, once.
-  /// Throws [OrderRuleException] when the email is already used.
-  AppUser createAccount({required String name, required String email, required String password, required UserRole role});
+  /// Throws [OrderRuleException] when the email or username is already used.
+  AppUser createAccount({required String name, required String email, required String password, required UserRole role, String? username});
 
   List<Store> get stores;
   Store? store(String id);
@@ -53,9 +55,11 @@ abstract class QuickBiteRepository extends ChangeNotifier {
   /// saved dish. Throws [OrderRuleException] when a value is not allowed.
   Future<MenuItem> saveMenuItem(MenuItem item);
 
-  /// Takes a dish off the menu. It is archived, not deleted, so past orders
-  /// still show it.
-  Future<void> removeMenuItem(String itemId);
+  /// Deletes a dish. Returns true when it was erased for good. A dish that
+  /// past orders still use cannot be erased (their receipts point to it), so
+  /// it is hidden from every menu instead and false is returned. Either way
+  /// the vendor and the customers no longer see it.
+  Future<bool> deleteMenuItem(String itemId);
 
   /// Changes the stall name, picture and opening hours (minutes after midnight).
   Future<void> updateStore(String storeId, {required String name, String? photo, required int opensAt, required int closesAt});
@@ -71,6 +75,7 @@ abstract class QuickBiteRepository extends ChangeNotifier {
     required String location,
     required int opensAt,
     required int closesAt,
+    String? username,
   });
 
   /// True for the in-memory demo (it has the demo accounts and resets on restart).
@@ -90,10 +95,10 @@ abstract class QuickBiteRepository extends ChangeNotifier {
   /// The user restored from a saved login (server backends), or null.
   AppUser? get restoredUser => null;
 
-  Future<AppUser?> signInAsync(String email, String password) async => signIn(email, password);
+  Future<AppUser?> signInAsync(String login, String password) async => signIn(login, password);
 
-  Future<AppUser> createAccountAsync({required String name, required String email, required String password, required UserRole role}) async =>
-      createAccount(name: name, email: email, password: password, role: role);
+  Future<AppUser> createAccountAsync({required String name, required String email, required String password, required UserRole role, String? username}) async =>
+      createAccount(name: name, email: email, password: password, role: role, username: username);
 
   Future<void> signOutAsync() async {}
 
@@ -128,14 +133,32 @@ class DemoRepository extends QuickBiteRepository {
   bool get isDemo => true;
 
   @override
-  AppUser? signIn(String email, String password) {
-    final a = _accounts[email.trim().toLowerCase()];
+  AppUser? signIn(String login, String password) {
+    final key = login.trim().toLowerCase();
+    var a = _accounts[key];
+    if (a == null && !key.contains('@')) {
+      // Username / SR-Code, then a vendor's stall name (only if one stall has it).
+      a = _accounts.values.where((x) => x.$1.username?.toLowerCase() == key).firstOrNull;
+      if (a == null) {
+        final stalls = _stores.where((s) => s.name.toLowerCase() == key).toList();
+        if (stalls.length == 1) a = _accounts.values.where((x) => x.$1.storeId == stalls.first.id).firstOrNull;
+      }
+    }
     if (a == null || a.$2 != password) return null;
     return a.$1;
   }
 
+  /// Throws when the username has the wrong format or someone has it.
+  void _checkUsername(String? username) {
+    if (username == null) return;
+    LoginRules.checkUsername(username);
+    if (_accounts.values.any((x) => x.$1.username?.toLowerCase() == username.toLowerCase())) {
+      throw OrderRuleException('That username or SR-Code is already used. Choose another one or leave it empty.');
+    }
+  }
+
   @override
-  AppUser createAccount({required String name, required String email, required String password, required UserRole role}) {
+  AppUser createAccount({required String name, required String email, required String password, required UserRole role, String? username}) {
     final key = email.trim().toLowerCase();
     if (_accounts.containsKey(key)) {
       throw OrderRuleException('An account with this email already exists. Sign in instead.');
@@ -143,7 +166,9 @@ class DemoRepository extends QuickBiteRepository {
     if (role == UserRole.vendor || role == UserRole.admin) {
       throw OrderRuleException('Vendor accounts are set up by the QuickBite team.');
     }
-    final user = AppUser(id: 'u-$key', name: name.trim(), email: email.trim(), role: role);
+    username = LoginRules.clean(username);
+    _checkUsername(username);
+    final user = AppUser(id: 'u-$key', name: name.trim(), email: email.trim(), role: role, username: username);
     _accounts[key] = (user, password);
     return user;
   }
@@ -337,9 +362,15 @@ class DemoRepository extends QuickBiteRepository {
   }
 
   @override
-  Future<void> removeMenuItem(String itemId) async {
-    menuItem(itemId)!.archived = true;
+  Future<bool> deleteMenuItem(String itemId) async {
+    final usedByOrders = _orders.any((o) => o.items.any((i) => i.menuItemId == itemId));
+    if (usedByOrders) {
+      menuItem(itemId)!.archived = true;
+    } else {
+      _menu.removeWhere((m) => m.id == itemId);
+    }
     notifyListeners();
+    return !usedByOrders;
   }
 
   @override
@@ -372,11 +403,14 @@ class DemoRepository extends QuickBiteRepository {
     required String location,
     required int opensAt,
     required int closesAt,
+    String? username,
   }) async {
     final key = email.trim().toLowerCase();
     if (_accounts.containsKey(key)) {
       throw OrderRuleException('An account with this email already exists. Sign in instead.');
     }
+    username = LoginRules.clean(username);
+    _checkUsername(username);
     MenuRules.checkStoreName(stallName);
     MenuRules.checkHours(opensAt, closesAt);
     final store = Store(
@@ -389,7 +423,7 @@ class DemoRepository extends QuickBiteRepository {
     );
     _stores.add(store);
     _slots.addAll(seedSlotsFor(store, _now()));
-    final user = AppUser(id: 'u-$key', name: name.trim(), email: email.trim(), role: UserRole.vendor, storeId: store.id);
+    final user = AppUser(id: 'u-$key', name: name.trim(), email: email.trim(), role: UserRole.vendor, storeId: store.id, username: username);
     _accounts[key] = (user, password);
     notifyListeners();
     return user;
@@ -398,6 +432,31 @@ class DemoRepository extends QuickBiteRepository {
   /// Demo data: the photo stays on the phone, so the file path is enough.
   @override
   Future<String> uploadPhoto(String storeId, XFile file) async => file.path;
+}
+
+/// Usernames: 3 to 30 letters, numbers, dots, dashes or underscores, no
+/// spaces and no @ (so they never look like an email). An SR-Code such as
+/// 23-02199 fits.
+class LoginRules {
+  static final _format = RegExp(r'^[A-Za-z0-9._-]{3,30}$');
+
+  /// Trimmed username, or null when empty.
+  static String? clean(String? username) {
+    final t = username?.trim() ?? '';
+    return t.isEmpty ? null : t;
+  }
+
+  static String? problem(String? username) {
+    final t = clean(username);
+    if (t == null) return null;
+    if (!_format.hasMatch(t)) return 'Use 3 to 30 letters, numbers, dots, dashes or underscores (no spaces).';
+    return null;
+  }
+
+  static void checkUsername(String username) {
+    final p = problem(username);
+    if (p != null) throw OrderRuleException(p);
+  }
 }
 
 /// Checks for what a vendor types in Add dish / Edit stall.

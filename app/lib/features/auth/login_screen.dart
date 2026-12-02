@@ -66,15 +66,16 @@ class _LoginScreenState extends State<LoginScreen> {
               Text('Order ahead. Pick up on time.\nBatStateU Alangilan',
                   textAlign: TextAlign.center, style: AppText.body.copyWith(color: AppColors.textMuted)),
               const SizedBox(height: 28),
-              const FieldLabel('Email'),
+              const FieldLabel('Email, SR-Code or username'),
               TextFormField(
                 key: const Key('email'),
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.mail_outline), hintText: 'name@g.batstate-u.edu.ph'),
-                validator: validateEmail,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline), hintText: '23-02199 or name@g.batstate-u.edu.ph'),
+                validator: validateLogin,
               ),
               const FieldLabel('Password'),
               TextFormField(
@@ -150,6 +151,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text('Demo: accounts, stalls and payments are sample data and reset when you close the app. No real money moves.'),
               ),
       ];
+}
+
+/// Login field: an email, or a username / SR-Code / stall name.
+String? validateLogin(String? v) {
+  final t = v?.trim() ?? '';
+  if (t.isEmpty) return 'Enter your email, SR-Code or username.';
+  if (t.contains('@')) return validateEmail(t);
+  return null;
 }
 
 String? validateEmail(String? v) {

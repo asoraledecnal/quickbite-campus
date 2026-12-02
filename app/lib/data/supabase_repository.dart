@@ -130,13 +130,25 @@ class SupabaseRepository extends QuickBiteRepository {
       throw UnsupportedError('Use signInAsync with the Supabase backend.');
 
   @override
-  AppUser createAccount({required String name, required String email, required String password, required UserRole role}) =>
+  AppUser createAccount({required String name, required String email, required String password, required UserRole role, String? username}) =>
       throw UnsupportedError('Use createAccountAsync with the Supabase backend.');
 
   @override
-  Future<AppUser?> signInAsync(String email, String password) async {
+  Future<AppUser?> signInAsync(String login, String password) async {
+    var email = login.trim();
+    if (!email.contains('@')) {
+      // Username, SR-Code or stall name: the server finds the account's email
+      // (email_for_login in schema.sql). Unknown = same answer as a wrong password.
+      try {
+        final found = await _db.rpc('email_for_login', params: {'p_login': email}) as String?;
+        if (found == null) return null;
+        email = found;
+      } catch (e) {
+        throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
+      }
+    }
     try {
-      await _db.auth.signInWithPassword(email: email.trim(), password: password);
+      await _db.auth.signInWithPassword(email: email, password: password);
     } on AuthException catch (e) {
       if (_isNetwork(e)) throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
       if (e.message.toLowerCase().contains('invalid')) return null;
@@ -158,16 +170,17 @@ class SupabaseRepository extends QuickBiteRepository {
   }
 
   @override
-  Future<AppUser> createAccountAsync({required String name, required String email, required String password, required UserRole role}) async {
+  Future<AppUser> createAccountAsync({required String name, required String email, required String password, required UserRole role, String? username}) async {
     if (role == UserRole.vendor || role == UserRole.admin) {
       throw OrderRuleException('Vendor accounts are set up by the QuickBite team.');
     }
+    username = await _checkUsernameFree(username);
     final AuthResponse res;
     try {
       res = await _db.auth.signUp(
         email: email.trim(),
         password: password,
-        data: {'name': name.trim(), 'role': role.name},
+        data: {'name': name.trim(), 'role': role.name, 'username': ?username},
       );
     } on AuthException catch (e) {
       if (_isNetwork(e)) throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
@@ -207,9 +220,11 @@ class SupabaseRepository extends QuickBiteRepository {
     required String location,
     required int opensAt,
     required int closesAt,
+    String? username,
   }) async {
     MenuRules.checkStoreName(stallName);
     MenuRules.checkHours(opensAt, closesAt);
+    username = await _checkUsernameFree(username);
     final AuthResponse res;
     try {
       // The database trigger (handle_new_user) makes the stall, not approved yet.
@@ -217,6 +232,7 @@ class SupabaseRepository extends QuickBiteRepository {
         'name': name.trim(),
         'role': 'vendor',
         'stall_name': stallName.trim(),
+        'username': ?username,
         'location': location.trim(),
         'opens_at': opensAt,
         'closes_at': closesAt,
@@ -257,6 +273,22 @@ class SupabaseRepository extends QuickBiteRepository {
         t.contains('Connection');
   }
 
+  /// Checks the username format and asks the server whether it is free, so
+  /// the vendor or customer gets a clear message before the account is made.
+  Future<String?> _checkUsernameFree(String? username) async {
+    final u = LoginRules.clean(username);
+    if (u == null) return null;
+    LoginRules.checkUsername(u);
+    final bool free;
+    try {
+      free = await _db.rpc('username_available', params: {'p_username': u}) as bool;
+    } catch (_) {
+      throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
+    }
+    if (!free) throw OrderRuleException('That username or SR-Code is already used. Choose another one or leave it empty.');
+    return u;
+  }
+
   Future<AppUser?> _loadProfile() async {
     final uid = _db.auth.currentUser?.id;
     if (uid == null) return null;
@@ -268,6 +300,7 @@ class SupabaseRepository extends QuickBiteRepository {
       email: r['email'] as String,
       role: UserRole.values.byName(r['role'] as String),
       storeId: r['store_id'] as String?,
+      username: r['username'] as String?,
     );
   }
 
@@ -494,14 +527,34 @@ class SupabaseRepository extends QuickBiteRepository {
     return menuItem(id) ?? item;
   }
 
+  /// The server decides (delete_menu_item in schema.sql): erase the dish,
+  /// or hide it when past orders use it. An erased dish's photo is removed
+  /// from Storage too.
   @override
-  Future<void> removeMenuItem(String itemId) async {
+  Future<bool> deleteMenuItem(String itemId) async {
+    final photo = menuItem(itemId)?.photo;
+    final bool erased;
     try {
-      await _db.from('menu_items').update({'archived': true}).eq('id', itemId);
+      erased = await _db.rpc('delete_menu_item', params: {'p_item': itemId}) as bool;
+    } on PostgrestException catch (e) {
+      throw OrderRuleException('Could not delete the dish: ${e.message}');
     } catch (_) {
-      throw OrderRuleException('No internet connection. The dish was not removed.');
+      throw OrderRuleException('No internet connection. The dish was not deleted.');
     }
+    if (erased && photo != null) await _deletePhoto(photo);
     await _reload();
+    return erased;
+  }
+
+  /// Removes a file of the "photos" bucket by its public URL. A failure only
+  /// leaves an unused file behind, so it is not shown to the vendor.
+  Future<void> _deletePhoto(String url) async {
+    const marker = '/storage/v1/object/public/photos/';
+    final i = url.indexOf(marker);
+    if (i < 0) return;
+    try {
+      await _db.storage.from('photos').remove([url.substring(i + marker.length)]);
+    } catch (_) {}
   }
 
   @override
