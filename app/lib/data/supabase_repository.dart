@@ -138,6 +138,7 @@ class SupabaseRepository extends QuickBiteRepository {
     try {
       await _db.auth.signInWithPassword(email: email.trim(), password: password);
     } on AuthException catch (e) {
+      if (_isNetwork(e)) throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
       if (e.message.toLowerCase().contains('invalid')) return null;
       if (e.message.toLowerCase().contains('confirm')) {
         throw OrderRuleException('Please confirm your email first. Check your inbox for the link.');
@@ -169,6 +170,7 @@ class SupabaseRepository extends QuickBiteRepository {
         data: {'name': name.trim(), 'role': role.name},
       );
     } on AuthException catch (e) {
+      if (_isNetwork(e)) throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
       if (e.message.toLowerCase().contains('already')) {
         throw OrderRuleException('An account with this email already exists. Sign in instead.');
       }
@@ -220,6 +222,7 @@ class SupabaseRepository extends QuickBiteRepository {
         'closes_at': closesAt,
       });
     } on AuthException catch (e) {
+      if (_isNetwork(e)) throw OrderRuleException('No internet connection. Check your data or Wi-Fi and try again.');
       if (e.message.toLowerCase().contains('already')) {
         throw OrderRuleException('An account with this email already exists. Sign in instead.');
       }
@@ -241,6 +244,17 @@ class SupabaseRepository extends QuickBiteRepository {
       // Offline: the saved login is cleared on the phone anyway (local scope).
       await _db.auth.signOut(scope: SignOutScope.local).catchError((_) {});
     }
+  }
+
+  /// Network failures also arrive as AuthException (AuthRetryableFetchException
+  /// wrapping a SocketException). Show a plain message instead of the raw text.
+  static bool _isNetwork(Object e) {
+    final t = e.toString();
+    return e is AuthRetryableFetchException ||
+        t.contains('SocketException') ||
+        t.contains('Failed host lookup') ||
+        t.contains('ClientException') ||
+        t.contains('Connection');
   }
 
   Future<AppUser?> _loadProfile() async {

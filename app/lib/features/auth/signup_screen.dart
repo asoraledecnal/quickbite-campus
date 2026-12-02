@@ -289,32 +289,50 @@ class _KindCard extends StatelessWidget {
       );
 }
 
-/// "Opens 7:00 AM · Closes 5:00 PM" with a time picker on each. Also used in
-/// Edit stall.
+/// Opening and closing time, each a button that opens a time picker. The
+/// label sits above the time so it fits on small phones. Also used in Edit stall.
 class HoursRow extends StatelessWidget {
   const HoursRow({super.key, required this.opens, required this.closes, required this.onPick});
   final TimeOfDay opens;
   final TimeOfDay closes;
   final void Function(bool opening) onPick;
 
+  Widget _button(BuildContext context, {required Key key, required String label, required TimeOfDay time, required IconData icon, required VoidCallback onTap}) =>
+      Semantics(
+        button: true,
+        label: '$label ${time.format(context)}. Tap to change.',
+        excludeSemantics: true,
+        child: AppCard(
+          key: key,
+          onTap: onTap,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(children: [
+            Icon(icon, size: 20, color: AppColors.primaryDark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(time.format(context), style: AppText.body.copyWith(fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Row(children: [
         Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('pick-opens'),
-            onPressed: () => onPick(true),
-            icon: const Icon(Icons.wb_sunny_outlined),
-            label: Text('Opens ${opens.format(context)}'),
-          ),
+          child: _button(context,
+              key: const Key('pick-opens'), label: 'Opens', time: opens, icon: Icons.wb_sunny_outlined, onTap: () => onPick(true)),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('pick-closes'),
-            onPressed: () => onPick(false),
-            icon: const Icon(Icons.nightlight_outlined),
-            label: Text('Closes ${closes.format(context)}'),
-          ),
+          child: _button(context,
+              key: const Key('pick-closes'), label: 'Closes', time: closes, icon: Icons.nightlight_outlined, onTap: () => onPick(false)),
         ),
       ]);
 }
