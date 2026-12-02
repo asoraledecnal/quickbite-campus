@@ -44,29 +44,31 @@ List<MenuItem> seedMenu() => [
 /// 10-minute slots inside each stall's opening hours, from the next
 /// 10-minute mark until closing. The first six get preset bookings so the
 /// demo shows full and nearly full slots.
-List<PickupSlot> seedSlots(List<Store> stores, DateTime now) {
-  final next = DateTime(now.year, now.month, now.day, now.hour,
-          (now.minute ~/ kSlotMinutes) * kSlotMinutes)
+List<PickupSlot> seedSlots(List<Store> stores, DateTime now) => [
+      for (final s in stores) ...seedSlotsFor(s, now, preset: const [8, 4, 6, 2, 0, 1]),
+    ];
+
+/// Today's 10-minute slots for one stall, from the next 10-minute mark until
+/// closing. [preset] = bookings already made in the first slots (demo).
+List<PickupSlot> seedSlotsFor(Store s, DateTime now, {List<int> preset = const []}) {
+  final next = DateTime(now.year, now.month, now.day, now.hour, (now.minute ~/ kSlotMinutes) * kSlotMinutes)
       .add(const Duration(minutes: kSlotMinutes));
-  const preset = [8, 4, 6, 2, 0, 1];
+  final open = DateTime(now.year, now.month, now.day, s.opensAt ~/ 60, s.opensAt % 60);
+  final close = DateTime(now.year, now.month, now.day, s.closesAt ~/ 60, s.closesAt % 60);
+  var start = next.isAfter(open) ? next : open;
   final slots = <PickupSlot>[];
-  for (final s in stores) {
-    final open = DateTime(now.year, now.month, now.day, s.opensAt ~/ 60, s.opensAt % 60);
-    final close = DateTime(now.year, now.month, now.day, s.closesAt ~/ 60, s.closesAt % 60);
-    var start = next.isAfter(open) ? next : open;
-    var i = 0;
-    while (!start.add(const Duration(minutes: kSlotMinutes)).isAfter(close)) {
-      slots.add(PickupSlot(
-        id: '${s.id}-slot$i',
-        storeId: s.id,
-        start: start,
-        end: start.add(const Duration(minutes: kSlotMinutes)),
-        capacity: kSlotCapacity,
-        bookedCount: i < preset.length ? preset[i] : 0,
-      ));
-      start = start.add(const Duration(minutes: kSlotMinutes));
-      i++;
-    }
+  var i = 0;
+  while (!start.add(const Duration(minutes: kSlotMinutes)).isAfter(close)) {
+    slots.add(PickupSlot(
+      id: '${s.id}@${start.hour}:${start.minute}',
+      storeId: s.id,
+      start: start,
+      end: start.add(const Duration(minutes: kSlotMinutes)),
+      capacity: kSlotCapacity,
+      bookedCount: i < preset.length ? preset[i] : 0,
+    ));
+    start = start.add(const Duration(minutes: kSlotMinutes));
+    i++;
   }
   return slots;
 }

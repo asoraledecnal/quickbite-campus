@@ -42,9 +42,78 @@ class Session extends ChangeNotifier {
     return null;
   }
 
-  void signOut() {
+  /// Async sign-in used by the login screen (works with the demo data and
+  /// with Supabase). Returns an error message, or null on success.
+  Future<String?> signInAsync({required String email, required String password}) async {
+    try {
+      final u = await repo.signInAsync(email, password);
+      if (u == null) return 'Wrong email or password.';
+      user = u;
+    } on OrderRuleException catch (e) {
+      return e.message;
+    }
+    notifyListeners();
+    return null;
+  }
+
+  /// Async version of [createAccount] for the sign-up screen.
+  Future<String?> createAccountAsync({required String name, required String email, required String password, required UserRole role}) async {
+    try {
+      user = await repo.createAccountAsync(name: name, email: email, password: password, role: role);
+    } on OrderRuleException catch (e) {
+      return e.message;
+    }
+    notifyListeners();
+    return null;
+  }
+
+  /// Registers a stall owner and their new stall, then signs in.
+  /// Returns an error message, or null on success.
+  Future<String?> createVendorAccountAsync({
+    required String name,
+    required String email,
+    required String password,
+    required String stallName,
+    required String location,
+    required int opensAt,
+    required int closesAt,
+  }) async {
+    try {
+      user = await repo.createVendorAccountAsync(
+        name: name,
+        email: email,
+        password: password,
+        stallName: stallName,
+        location: location,
+        opensAt: opensAt,
+        closesAt: closesAt,
+      );
+    } on OrderRuleException catch (e) {
+      return e.message;
+    }
+    notifyListeners();
+    return null;
+  }
+
+  /// Picks up a saved login (Supabase keeps the session on the phone).
+  void restore() {
+    final u = repo.restoredUser;
+    if (u != null && user == null) {
+      user = u;
+      notifyListeners();
+    }
+  }
+
+  /// Signs out on the phone right away; the server sign-out runs after it
+  /// (an offline error there is handled in the repository).
+  Future<void> signOut() async {
     user = null;
     clearCart();
+    try {
+      await repo.signOutAsync();
+    } catch (_) {
+      // Already signed out on this phone.
+    }
   }
 
   // ---- Cart ----
@@ -121,7 +190,7 @@ class Session extends ChangeNotifier {
     checkCart();
     final amount = cartTotal;
     final ok = await payments.authorize(method: method, amount: amount);
-    final order = repo.placeOrder(
+    final order = await repo.placeOrderAsync(
       customer: user!,
       storeId: cartStoreId!,
       slotId: selectedSlotId!,

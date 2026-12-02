@@ -54,25 +54,37 @@ class Store {
     required this.closesAt,
     required this.icon,
     this.isOpen = true,
+    this.photo,
+    this.approved = true,
   });
 
   final String id;
-  final String name;
+
+  /// Stall name. The vendor can change it (Edit stall).
+  String name;
   final String location;
 
-  /// Minutes after midnight.
-  final int opensAt;
-  final int closesAt;
+  /// Minutes after midnight. The vendor can change them (Edit stall).
+  int opensAt;
+  int closesAt;
   final StoreIcon icon;
 
   /// Vendor's "Accepting orders" switch.
   bool isOpen;
 
+  /// Stall picture: a web URL (Supabase Storage) or a file path on the
+  /// phone (demo data). Null = show the stall icon.
+  String? photo;
+
+  /// A stall registered by its owner in the app stays hidden from customers
+  /// until the QuickBite team approves it.
+  bool approved;
+
   /// Open for orders at [t]: the vendor switch is on AND [t] is inside
   /// opening hours (BUG-003).
   bool isOpenAt(DateTime t) {
     final m = t.hour * 60 + t.minute;
-    return isOpen && m >= opensAt && m < closesAt;
+    return approved && isOpen && m >= opensAt && m < closesAt;
   }
 
   bool withinHours(DateTime start, DateTime end) {
@@ -92,22 +104,35 @@ class MenuItem {
     this.isAvailable = true,
     this.dailyLimit,
     this.soldToday = 0,
+    this.photo,
+    this.archived = false,
   });
 
   final String id;
   final String storeId;
-  final String name;
-  final String category;
-  final int price;
+
+  // The vendor can edit these (Menu & stock > tap a dish).
+  String name;
+  String category;
+  int price;
   bool isAvailable;
-  final int? dailyLimit;
+  int? dailyLimit;
   int soldToday;
+
+  /// Food photo: a web URL (Supabase Storage) or a file path on the phone
+  /// (demo data). Null = show the dish icon.
+  String? photo;
+
+  /// Removed from the menu by the vendor. Kept (not deleted) so past orders
+  /// still point to it.
+  bool archived;
 
   int? get remaining =>
       dailyLimit == null ? null : (dailyLimit! - soldToday).clamp(0, dailyLimit!);
 
-  /// Sold out when the vendor turned it off or the daily limit is reached.
-  bool get isSoldOut => !isAvailable || remaining == 0;
+  /// Sold out when the vendor turned it off, removed it from the menu, or the
+  /// daily limit is reached.
+  bool get isSoldOut => archived || !isAvailable || remaining == 0;
 
   /// "Few left" when 3 or fewer remain.
   bool get isFewLeft => !isSoldOut && remaining != null && remaining! <= 3;

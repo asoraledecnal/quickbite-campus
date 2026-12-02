@@ -62,7 +62,7 @@ class _StoreMenuScreenState extends State<StoreMenuScreen> {
         children: [
           AppCard(
             child: Row(children: [
-              IconTile(icon: iconForStore(store.icon), size: 56, seed: int.tryParse(store.id.substring(1)) ?? 0),
+              IconTile(icon: iconForStore(store.icon), photo: store.photo, size: 56, seed: int.tryParse(store.id.substring(1)) ?? 0),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -186,7 +186,7 @@ class MenuItemRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
       child: Row(children: [
-        IconTile(icon: iconForDish(item.name), seed: seed, dimmed: sold),
+        IconTile(icon: iconForDish(item.name), photo: item.photo, seed: seed, dimmed: sold),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

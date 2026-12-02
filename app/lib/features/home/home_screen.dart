@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final session = context.watch<Session>();
     final q = _query.toLowerCase();
     final stores = repo.stores.where((s) {
+      if (!s.approved) return false; // new stalls wait for the QuickBite team
       if (q.isEmpty) return true;
       return s.name.toLowerCase().contains(q) || repo.menuFor(s.id).any((m) => m.name.toLowerCase().contains(q));
     }).toList();
@@ -122,7 +123,7 @@ class StoreCard extends StatelessWidget {
     return AppCard(
       onTap: () => context.push('/store/${store.id}'),
       child: Row(children: [
-        IconTile(icon: iconForStore(store.icon), size: 72, seed: seed, dimmed: closed),
+        IconTile(icon: iconForStore(store.icon), photo: store.photo, size: 72, seed: seed, dimmed: closed),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

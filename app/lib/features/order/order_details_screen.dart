@@ -40,7 +40,7 @@ class OrderDetailsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
               child: Row(children: [
-                IconTile(icon: iconForDish(item.name), size: 52, seed: i),
+                IconTile(icon: iconForDish(item.name), photo: repo.menuItem(item.menuItemId)?.photo, size: 52, seed: i),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

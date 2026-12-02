@@ -4,13 +4,18 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/repository.dart';
 import '../../domain/models.dart';
 import '../../state/session.dart';
 import '../../widgets/common.dart';
 import 'login_screen.dart';
 
-/// Create an account. The user type (Student, Faculty, Staff, Guard, Other)
-/// is chosen here, once. Vendor accounts are set up by the QuickBite team.
+/// Create an account. First choose what the account is for:
+///   - Ordering food: the user type (Student, Faculty, Staff, Guard, Other)
+///     is chosen here, once.
+///   - Running a stall: the owner registers their stall (name, place, hours).
+///     On the real backend the stall stays hidden from customers until the
+///     QuickBite team approves it, so nobody can pose as an existing stall.
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -18,44 +23,80 @@ class SignUpScreen extends StatefulWidget {
   State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
+enum _AccountKind { customer, vendor }
+
 class _SignUpScreenState extends State<SignUpScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  final _stallName = TextEditingController();
+  final _location = TextEditingController(text: 'Main canteen');
+  _AccountKind _kind = _AccountKind.customer;
   UserRole? _role;
+  TimeOfDay _opens = const TimeOfDay(hour: 7, minute: 0);
+  TimeOfDay _closes = const TimeOfDay(hour: 17, minute: 0);
   bool _hide = true;
   bool _submitted = false;
+  bool _busy = false;
   String? _error;
 
   static const _roles = [UserRole.student, UserRole.faculty, UserRole.staff, UserRole.guard, UserRole.other];
 
+  bool get _vendor => _kind == _AccountKind.vendor;
+
   @override
   void dispose() {
-    for (final c in [_name, _email, _password, _confirm]) {
+    for (final c in [_name, _email, _password, _confirm, _stallName, _location]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  void _submit() {
+  static int _minutes(TimeOfDay t) => t.hour * 60 + t.minute;
+
+  Future<void> _submit() async {
     setState(() => _submitted = true);
     final fieldsOk = _form.currentState!.validate();
-    if (!fieldsOk || _role == null) return;
-    final err = context.read<Session>().createAccount(
-          name: _name.text,
-          email: _email.text,
-          password: _password.text,
-          role: _role!,
-        );
-    setState(() => _error = err);
-    if (err == null) context.go('/home');
+    final hoursOk = !_vendor || _minutes(_closes) - _minutes(_opens) >= 10;
+    if (!fieldsOk || (!_vendor && _role == null) || !hoursOk) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final session = context.read<Session>();
+    final err = _vendor
+        ? await session.createVendorAccountAsync(
+            name: _name.text,
+            email: _email.text,
+            password: _password.text,
+            stallName: _stallName.text,
+            location: _location.text,
+            opensAt: _minutes(_opens),
+            closesAt: _minutes(_closes),
+          )
+        : await session.createAccountAsync(name: _name.text, email: _email.text, password: _password.text, role: _role!);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = err;
+    });
+    if (err == null) context.go(_vendor ? '/vendor' : '/home');
+  }
+
+  Future<void> _pickTime(bool opening) async {
+    final t = await showTimePicker(context: context, initialTime: opening ? _opens : _closes);
+    if (t != null) setState(() => opening ? _opens = t : _closes = t);
   }
 
   @override
   Widget build(BuildContext context) {
-    final roleMissing = _submitted && _role == null;
+    final isDemo = context.read<QuickBiteRepository>().isDemo;
+    final roleMissing = _submitted && !_vendor && _role == null;
+    final hoursBad = _submitted && _vendor && _minutes(_closes) - _minutes(_opens) < 10;
+    final muted = AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Create an account')),
       body: SafeArea(
@@ -66,9 +107,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              Text('For everyone at BatStateU Alangilan: students, faculty, staff and guards.',
-                  style: AppText.body.copyWith(color: AppColors.textMuted)),
-              const FieldLabel('Full name'),
+              const FieldLabel('This account is for'),
+              Row(children: [
+                Expanded(
+                  child: _KindCard(
+                    key: const Key('kind-customer'),
+                    icon: Icons.restaurant_outlined,
+                    title: 'Ordering food',
+                    subtitle: 'Students, faculty, staff, guards',
+                    selected: !_vendor,
+                    onTap: () => setState(() => _kind = _AccountKind.customer),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _KindCard(
+                    key: const Key('kind-vendor'),
+                    icon: Icons.storefront_outlined,
+                    title: 'I run a stall',
+                    subtitle: 'Sell food on QuickBite',
+                    selected: _vendor,
+                    onTap: () => setState(() => _kind = _AccountKind.vendor),
+                  ),
+                ),
+              ]),
+              FieldLabel(_vendor ? 'Your name (owner)' : 'Full name'),
               TextFormField(
                 key: const Key('su-name'),
                 controller: _name,
@@ -78,14 +141,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline), hintText: 'Juan Dela Cruz'),
                 validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name.' : null,
               ),
-              const FieldLabel('University email'),
+              FieldLabel(_vendor ? 'Email' : 'University email'),
               TextFormField(
                 key: const Key('su-email'),
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.mail_outline), hintText: 'name@g.batstate-u.edu.ph'),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.mail_outline),
+                  hintText: _vendor ? 'yourname@gmail.com' : 'name@g.batstate-u.edu.ph',
+                ),
                 validator: validateEmail,
               ),
               const FieldLabel('Password'),
@@ -114,54 +180,141 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.lock_outline), hintText: 'Type it again'),
                 validator: (v) => v != _password.text ? 'Passwords do not match.' : null,
               ),
-              const FieldLabel('I am a'),
-              Semantics(
-                label: 'User type',
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final r in _roles)
-                      AppChoiceChip(
-                        key: Key('role-${r.name}'),
-                        label: r.label,
-                        selected: _role == r,
-                        onSelected: () => setState(() => _role = r),
-                      ),
-                  ],
+              if (!_vendor) ...[
+                const FieldLabel('I am a'),
+                Semantics(
+                  label: 'User type',
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final r in _roles)
+                        AppChoiceChip(
+                          key: Key('role-${r.name}'),
+                          label: r.label,
+                          selected: _role == r,
+                          onSelected: () => setState(() => _role = r),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (roleMissing)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, left: 12),
-                  child: Text('Choose what you are on campus.', style: AppText.caption.copyWith(color: AppColors.primaryDark)),
-                )
-              else
                 Padding(
                   padding: const EdgeInsets.only(top: 6, left: 2),
-                  child: Text('You choose this once. It helps stalls know who orders.',
-                      style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),
+                  child: roleMissing
+                      ? Text('Choose what you are on campus.', style: AppText.caption.copyWith(color: AppColors.primaryDark))
+                      : Text('You choose this once. It helps stalls know who orders.', style: muted),
                 ),
+              ] else ...[
+                const FieldLabel('Stall name'),
+                TextFormField(
+                  key: const Key('su-stall'),
+                  controller: _stallName,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 40,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.storefront_outlined), hintText: "Aling Nena's Rice Meals", counterText: ''),
+                  validator: (v) => (v == null || v.trim().length < 2) ? 'Enter the name of your stall.' : null,
+                ),
+                const FieldLabel('Where is it on campus?'),
+                TextFormField(
+                  key: const Key('su-location'),
+                  controller: _location,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: 40,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.place_outlined), counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter where customers pick up.' : null,
+                ),
+                const FieldLabel('Opening hours'),
+                HoursRow(opens: _opens, closes: _closes, onPick: _pickTime),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 2),
+                  child: hoursBad
+                      ? Text('Closing time must be after opening time.', style: AppText.caption.copyWith(color: AppColors.primaryDark))
+                      : Text('You can change these later in Menu & stock > Edit stall.', style: muted),
+                ),
+                const SizedBox(height: 12),
+                Notice(
+                  icon: Icons.verified_user_outlined,
+                  child: Text(isDemo
+                      ? 'Demo: your stall opens right away so you can try it.'
+                      : 'The QuickBite team checks every new stall before customers can see it. You can set up your menu and photos while you wait.'),
+                ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Notice(key: const Key('signupError'), error: true, icon: Icons.error_outline, child: Text(_error!)),
               ],
               const SizedBox(height: 24),
-              FilledButton(key: const Key('createAccount'), onPressed: _submit, child: const Text('Create account')),
+              FilledButton(
+                key: const Key('createAccount'),
+                onPressed: _busy ? null : _submit,
+                child: Text(_busy ? 'Creating account...' : _vendor ? 'Register my stall' : 'Create account'),
+              ),
               const SizedBox(height: 8),
               Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text('Already have an account?', style: AppText.body.copyWith(color: AppColors.textMuted)),
                 TextButton(onPressed: () => context.pop(), child: const Text('Sign in')),
               ]),
-              const SizedBox(height: 8),
-              const Notice(
-                icon: Icons.storefront_outlined,
-                child: Text('Run a stall? Vendor accounts are set up by the QuickBite team, not here.'),
-              ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _KindCard extends StatelessWidget {
+  const _KindCard({super.key, required this.icon, required this.title, required this.subtitle, required this.selected, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        child: AppCard(
+          onTap: onTap,
+          color: selected ? AppColors.primarySoft : null,
+          borderColor: selected ? AppColors.primary : null,
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: selected ? AppColors.primaryDark : AppColors.textMuted),
+            const SizedBox(height: 6),
+            Text(title, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+            Text(subtitle, style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),
+          ]),
+        ),
+      );
+}
+
+/// "Opens 7:00 AM · Closes 5:00 PM" with a time picker on each. Also used in
+/// Edit stall.
+class HoursRow extends StatelessWidget {
+  const HoursRow({super.key, required this.opens, required this.closes, required this.onPick});
+  final TimeOfDay opens;
+  final TimeOfDay closes;
+  final void Function(bool opening) onPick;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('pick-opens'),
+            onPressed: () => onPick(true),
+            icon: const Icon(Icons.wb_sunny_outlined),
+            label: Text('Opens ${opens.format(context)}'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('pick-closes'),
+            onPressed: () => onPick(false),
+            icon: const Icon(Icons.nightlight_outlined),
+            label: Text('Closes ${closes.format(context)}'),
+          ),
+        ),
+      ]);
 }

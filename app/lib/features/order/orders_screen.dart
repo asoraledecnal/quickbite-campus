@@ -119,10 +119,16 @@ class ProfileScreen extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 16),
-          const Notice(
-            icon: Icons.science_outlined,
-            child: Text('Prototype build. Data resets when you close the app. To try the vendor side, sign out and tap the Vendor demo button.'),
-          ),
+          if (context.read<QuickBiteRepository>().isDemo)
+            const Notice(
+              icon: Icons.science_outlined,
+              child: Text('Demo data. It resets when you close the app. To try the vendor side, sign out and tap the Vendor demo button.'),
+            )
+          else
+            const Notice(
+              icon: Icons.science_outlined,
+              child: Text('Payments are a demo: no real money moves yet. Orders and stalls are live.'),
+            ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             key: const Key('signOut'),

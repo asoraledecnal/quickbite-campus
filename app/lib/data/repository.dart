@@ -1,11 +1,13 @@
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
 
 import '../domain/models.dart';
 import '../domain/order_rules.dart';
 import 'seed.dart';
 
-/// Data access for the app. The UI talks only to this interface, so a
-/// Firebase or Supabase version can replace [DemoRepository] later.
+/// Data access for the app. The UI talks only to this interface.
+/// [DemoRepository] (in memory) and SupabaseRepository (supabase_repository.dart)
+/// both implement it.
 abstract class QuickBiteRepository extends ChangeNotifier {
   /// Current time. Injected so tests and demos can fix the clock.
   DateTime now();
@@ -44,6 +46,65 @@ abstract class QuickBiteRepository extends ChangeNotifier {
   bool confirmPickup(String orderId, String code);
   void setItemAvailable(String itemId, bool available);
   void setStoreOpen(String storeId, bool open);
+
+  // ---- Vendor: edit the stall and the menu ----
+
+  /// Adds a dish ([MenuItem.id] empty) or saves changes to one. Returns the
+  /// saved dish. Throws [OrderRuleException] when a value is not allowed.
+  Future<MenuItem> saveMenuItem(MenuItem item);
+
+  /// Takes a dish off the menu. It is archived, not deleted, so past orders
+  /// still show it.
+  Future<void> removeMenuItem(String itemId);
+
+  /// Changes the stall name, picture and opening hours (minutes after midnight).
+  Future<void> updateStore(String storeId, {required String name, String? photo, required int opensAt, required int closesAt});
+
+  /// A stall owner registers: creates a vendor account and a new stall.
+  /// Real backend: the stall stays hidden from customers until the QuickBite
+  /// team approves it. Demo data: approved right away so it can be tried.
+  Future<AppUser> createVendorAccountAsync({
+    required String name,
+    required String email,
+    required String password,
+    required String stallName,
+    required String location,
+    required int opensAt,
+    required int closesAt,
+  });
+
+  /// True for the in-memory demo (it has the demo accounts and resets on restart).
+  bool get isDemo => false;
+
+  /// Saves a photo the vendor took or chose and returns the value to put in
+  /// `photo`: a web URL (Supabase Storage) or the file path (demo data).
+  Future<String> uploadPhoto(String storeId, XFile file);
+
+  // ---- Async versions, used by Session and the screens ----
+  // A server backend (SupabaseRepository) overrides these. The demo version
+  // just runs the in-memory methods above, so its behavior is unchanged.
+
+  /// Loads data before the first screen. Demo: nothing to load.
+  Future<void> init() async {}
+
+  /// The user restored from a saved login (server backends), or null.
+  AppUser? get restoredUser => null;
+
+  Future<AppUser?> signInAsync(String email, String password) async => signIn(email, password);
+
+  Future<AppUser> createAccountAsync({required String name, required String email, required String password, required UserRole role}) async =>
+      createAccount(name: name, email: email, password: password, role: role);
+
+  Future<void> signOutAsync() async {}
+
+  Future<Order> placeOrderAsync({
+    required AppUser customer,
+    required String storeId,
+    required String slotId,
+    required List<OrderItem> items,
+    required Payment Function(String orderId, int amount) pay,
+  }) async =>
+      placeOrder(customer: customer, storeId: storeId, slotId: slotId, items: items, pay: pay);
 }
 
 /// In-memory data for the prototype. Resets when the app restarts.
@@ -62,6 +123,9 @@ class DemoRepository extends QuickBiteRepository {
   /// email → (user, password). DEMO ONLY: plain text in memory, gone on restart.
   /// A real build must use Firebase / Supabase Auth and never store passwords.
   final Map<String, (AppUser, String)> _accounts = {};
+
+  @override
+  bool get isDemo => true;
 
   @override
   AppUser? signIn(String email, String password) {
@@ -101,7 +165,7 @@ class DemoRepository extends QuickBiteRepository {
   Store? store(String id) => _stores.where((s) => s.id == id).firstOrNull;
 
   @override
-  List<MenuItem> menuFor(String storeId) => _menu.where((m) => m.storeId == storeId).toList();
+  List<MenuItem> menuFor(String storeId) => _menu.where((m) => m.storeId == storeId && !m.archived).toList();
 
   @override
   MenuItem? menuItem(String id) => _menu.where((m) => m.id == id).firstOrNull;
@@ -238,5 +302,126 @@ class DemoRepository extends QuickBiteRepository {
   void setStoreOpen(String storeId, bool open) {
     store(storeId)!.isOpen = open;
     notifyListeners();
+  }
+
+  int _nextItem = 1;
+
+  @override
+  Future<MenuItem> saveMenuItem(MenuItem item) async {
+    MenuRules.check(item);
+    if (store(item.storeId) == null) throw OrderRuleException('Stall not found.');
+    final old = item.id.isEmpty ? null : menuItem(item.id);
+    if (old == null) {
+      final saved = MenuItem(
+        id: 'm-new-${_nextItem++}',
+        storeId: item.storeId,
+        name: item.name.trim(),
+        category: item.category.trim(),
+        price: item.price,
+        isAvailable: item.isAvailable,
+        dailyLimit: item.dailyLimit,
+        photo: item.photo,
+      );
+      _menu.add(saved);
+      notifyListeners();
+      return saved;
+    }
+    old
+      ..name = item.name.trim()
+      ..category = item.category.trim()
+      ..price = item.price
+      ..dailyLimit = item.dailyLimit
+      ..photo = item.photo;
+    notifyListeners();
+    return old;
+  }
+
+  @override
+  Future<void> removeMenuItem(String itemId) async {
+    menuItem(itemId)!.archived = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> updateStore(String storeId, {required String name, String? photo, required int opensAt, required int closesAt}) async {
+    MenuRules.checkStoreName(name);
+    MenuRules.checkHours(opensAt, closesAt);
+    store(storeId)!
+      ..name = name.trim()
+      ..photo = photo
+      ..opensAt = opensAt
+      ..closesAt = closesAt;
+    // New hours: drop empty slots that no longer fit, add the new ones.
+    final fresh = seedSlotsFor(store(storeId)!, _now());
+    final keep = {for (final f in fresh) f.id};
+    _slots.removeWhere((x) =>
+        x.storeId == storeId && !keep.contains(x.id) && x.bookedCount == 0 && !_orders.any((o) => o.slotId == x.id));
+    final have = {for (final x in _slots) x.id};
+    _slots.addAll(fresh.where((f) => !have.contains(f.id)));
+    notifyListeners();
+  }
+
+  int _nextStore = 1;
+
+  @override
+  Future<AppUser> createVendorAccountAsync({
+    required String name,
+    required String email,
+    required String password,
+    required String stallName,
+    required String location,
+    required int opensAt,
+    required int closesAt,
+  }) async {
+    final key = email.trim().toLowerCase();
+    if (_accounts.containsKey(key)) {
+      throw OrderRuleException('An account with this email already exists. Sign in instead.');
+    }
+    MenuRules.checkStoreName(stallName);
+    MenuRules.checkHours(opensAt, closesAt);
+    final store = Store(
+      id: 's-new-${_nextStore++}',
+      name: stallName.trim(),
+      location: location.trim().isEmpty ? 'Main canteen' : location.trim(),
+      opensAt: opensAt,
+      closesAt: closesAt,
+      icon: StoreIcon.riceBowl,
+    );
+    _stores.add(store);
+    _slots.addAll(seedSlotsFor(store, _now()));
+    final user = AppUser(id: 'u-$key', name: name.trim(), email: email.trim(), role: UserRole.vendor, storeId: store.id);
+    _accounts[key] = (user, password);
+    notifyListeners();
+    return user;
+  }
+
+  /// Demo data: the photo stays on the phone, so the file path is enough.
+  @override
+  Future<String> uploadPhoto(String storeId, XFile file) async => file.path;
+}
+
+/// Checks for what a vendor types in Add dish / Edit stall.
+class MenuRules {
+  static const maxPrice = 1000000; // ₱10,000.00 in centavos
+
+  static void check(MenuItem m) {
+    if (m.name.trim().length < 2) throw OrderRuleException('Enter the name of the dish.');
+    if (m.name.trim().length > 60) throw OrderRuleException('Keep the dish name under 60 characters.');
+    if (m.category.trim().isEmpty) throw OrderRuleException('Choose or type a category.');
+    if (m.price <= 0) throw OrderRuleException('Enter a price above ₱0.');
+    if (m.price > maxPrice) throw OrderRuleException('The price looks too high. Check it again.');
+    if (m.dailyLimit != null && m.dailyLimit! < 1) throw OrderRuleException('A daily limit must be at least 1, or leave it empty.');
+  }
+
+  /// Opening hours: at least one 10-minute slot, inside the same day.
+  static void checkHours(int opensAt, int closesAt) {
+    if (opensAt < 0 || closesAt > 24 * 60 || closesAt - opensAt < 10) {
+      throw OrderRuleException('Closing time must be after opening time.');
+    }
+  }
+
+  static void checkStoreName(String name) {
+    if (name.trim().length < 2) throw OrderRuleException('Enter the stall name.');
+    if (name.trim().length > 40) throw OrderRuleException('Keep the stall name under 40 characters.');
   }
 }

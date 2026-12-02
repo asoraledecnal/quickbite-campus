@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'data/payment_gateway.dart';
 import 'data/repository.dart';
 import 'data/seed.dart';
+import 'data/supabase_repository.dart';
 import 'state/session.dart';
 
 /// Demo clock. Stalls follow their opening hours, so for evening demos start
@@ -15,6 +16,7 @@ import 'state/session.dart';
 ///   web:     add ?time=11:30 to the URL
 ///   Android: flutter run --dart-define=DEMO_TIME=11:30
 /// Time then moves forward normally from that point.
+/// Demo data only: the Supabase backend always uses the real time.
 DateTime Function() demoClock() {
   final raw = Uri.base.queryParameters['time'] ?? const String.fromEnvironment('DEMO_TIME');
   final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(raw);
@@ -25,8 +27,26 @@ DateTime Function() demoClock() {
   return () => DateTime.now().add(offset);
 }
 
-void main() {
-  runApp(QuickBiteApp(repo: DemoRepository(clock: demoClock()), payments: MockPaymentGateway()));
+/// Backend: Supabase when the project keys are given at build time,
+/// otherwise the in-memory demo data.
+///   flutter run --dart-define-from-file=env.json
+/// env.json (NOT in git, see env.example.json):
+///   {"SUPABASE_URL": "https://xxxx.supabase.co", "SUPABASE_ANON_KEY": "..."}
+const kSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const kSupabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+bool get usingSupabase => kSupabaseUrl.isNotEmpty && kSupabaseAnonKey.isNotEmpty;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final QuickBiteRepository repo;
+  if (usingSupabase) {
+    // Real Manila time only: DEMO_TIME / ?time= work with the demo data.
+    repo = await SupabaseRepository.connect(url: kSupabaseUrl, anonKey: kSupabaseAnonKey);
+  } else {
+    repo = DemoRepository(clock: demoClock());
+  }
+  await repo.init();
+  runApp(QuickBiteApp(repo: repo, payments: MockPaymentGateway()));
 }
 
 /// Widest the app gets. QuickBite is a phone app: on a tablet, desktop or
@@ -50,9 +70,12 @@ class _QuickBiteAppState extends State<QuickBiteApp> {
   @override
   void initState() {
     super.initState();
+    // Supabase keeps the login on the phone: skip the login screen if so.
+    _session.restore();
     // Demo shortcut for presentations and screenshots (web):
     // ?demo=customer or ?demo=vendor signs in with the demo account.
-    final as = Uri.base.queryParameters['demo'];
+    // Demo data only: the Supabase backend has no built-in demo accounts.
+    final as = usingSupabase ? null : Uri.base.queryParameters['demo'];
     if (as == 'customer') _session.signIn(email: kDemoCustomerEmail, password: kDemoPassword);
     if (as == 'vendor') _session.signIn(email: kDemoVendorEmail, password: kDemoPassword);
   }

@@ -10,6 +10,7 @@ import '../../domain/models.dart';
 import '../../domain/order_rules.dart';
 import '../../state/session.dart';
 import '../../widgets/common.dart';
+import 'vendor_edit_screens.dart';
 
 /// Vendor side: orders by pickup slot, dish counts, mark ready, sold-out toggle.
 class VendorShell extends StatefulWidget {
@@ -47,43 +48,26 @@ class VendorOrdersView extends StatelessWidget {
   final String storeId;
 
   Future<void> _confirmPickup(BuildContext context, Order order) async {
-    final ctrl = TextEditingController();
-    final repo = context.read<QuickBiteRepository>();
-    final ok = await showDialog<bool>(
+    final done = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Confirm pickup'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Type the code the customer shows you. QR scanning comes in a later build.', style: AppText.body.copyWith(color: AppColors.textMuted)),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('pickupCode'),
-            controller: ctrl,
-            autofocus: true,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(hintText: 'QB-0000'),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Back')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Confirm')),
-        ],
-      ),
+      builder: (c) => _PickupCodeDialog(order: order, repo: context.read<QuickBiteRepository>()),
     );
-    if (ok != true || !context.mounted) return;
-    final done = repo.confirmPickup(order.id, ctrl.text);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(done ? '${order.code} handed over.' : 'Code does not match ${order.code}. Check it and try again.'),
-    ));
+    if (done != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${order.code} handed over.')));
   }
 
   @override
   Widget build(BuildContext context) {
     final repo = context.watch<QuickBiteRepository>();
     final session = context.read<Session>();
-    final store = repo.store(storeId)!;
-    final orders = repo.ordersForStore(storeId);
+    final store = repo.store(storeId);
+    if (store == null) return const StallLoading();
+    // Today only (the real backend keeps 30 days of orders).
+    final now = repo.now();
+    bool isToday(DateTime t) => t.year == now.year && t.month == now.month && t.day == now.day;
+    final orders = repo.ordersForStore(storeId).where((o) => o.isActive || isToday(o.createdAt)).toList();
     final active = orders.where((o) => o.isActive).toList();
+    final done = orders.where((o) => !o.isActive).toList();
     final toPrepare = active.where((o) => o.status != OrderStatus.ready).length;
     final ready = active.where((o) => o.status == OrderStatus.ready).length;
 
@@ -129,7 +113,7 @@ class VendorOrdersView extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Row(children: [
-            _stat('${orders.where((o) => o.status != OrderStatus.cancelled).length}', 'Orders today'),
+            _stat('${orders.where((o) => o.status != OrderStatus.cancelled && isToday(o.createdAt)).length}', 'Orders today'),
             const SizedBox(width: 8),
             _stat('$toPrepare', 'To prepare'),
             const SizedBox(width: 8),
@@ -138,19 +122,31 @@ class VendorOrdersView extends StatelessWidget {
         ]),
       ),
       Expanded(
-        child: active.isEmpty
-            ? Center(child: Text('No open orders right now.', style: AppText.body.copyWith(color: AppColors.textMuted)))
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [
-                  for (final s in slots) ...[
-                    SectionTitle(slotRange(s.start, s.end), trailing: '${s.bookedCount} / ${s.capacity} booked'),
-                    _CookList(orders: bySlot[s]!),
-                    const SizedBox(height: 8),
-                    for (final o in bySlot[s]!) _VendorOrderCard(order: o, onPickup: () => _confirmPickup(context, o)),
-                  ],
-                ],
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            if (!store.approved) ...[
+              const SizedBox(height: 12),
+              const Notice(
+                key: Key('pendingApproval'),
+                icon: Icons.hourglass_top_outlined,
+                child: Text('Waiting for approval. The QuickBite team checks new stalls first. Customers will see your stall once it is approved. Set up your menu and photos in Menu & stock meanwhile.'),
               ),
+            ],
+            if (active.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 48),
+                child: Center(child: Text('No open orders right now.', style: AppText.body.copyWith(color: AppColors.textMuted))),
+              ),
+            for (final s in slots) ...[
+              SectionTitle(slotRange(s.start, s.end), trailing: '${s.bookedCount} / ${s.capacity} booked'),
+              _CookList(orders: bySlot[s]!),
+              const SizedBox(height: 8),
+              for (final o in bySlot[s]!) _VendorOrderCard(order: o, onPickup: () => _confirmPickup(context, o)),
+            ],
+            if (done.isNotEmpty) _DoneToday(orders: done),
+          ],
+        ),
       ),
     ]);
   }
@@ -165,6 +161,130 @@ class VendorOrdersView extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Shown while the stall is still loading (or the first load failed).
+class StallLoading extends StatelessWidget {
+  const StallLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text('Loading your stall... Check your internet if this takes long.',
+                textAlign: TextAlign.center, style: AppText.body.copyWith(color: AppColors.textMuted)),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () {
+                context.read<Session>().signOut();
+                context.go('/login');
+              },
+              child: const Text('Sign out'),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Pickup check. A wrong code keeps the dialog open with an error under the
+/// field, and the error never shows the right code.
+class _PickupCodeDialog extends StatefulWidget {
+  const _PickupCodeDialog({required this.order, required this.repo});
+  final Order order;
+  final QuickBiteRepository repo;
+
+  @override
+  State<_PickupCodeDialog> createState() => _PickupCodeDialogState();
+}
+
+class _PickupCodeDialogState extends State<_PickupCodeDialog> {
+  final _ctrl = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_ctrl.text.trim().isEmpty) {
+      setState(() => _error = 'Type the code first.');
+      return;
+    }
+    if (widget.repo.confirmPickup(widget.order.id, _ctrl.text)) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _error = 'Wrong code. Ask the customer to show it again.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Confirm pickup'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Type the code the customer shows you. QR scanning comes in a later build.',
+              style: AppText.body.copyWith(color: AppColors.textMuted)),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('pickupCode'),
+            controller: _ctrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(hintText: 'QB-0000', errorText: _error),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          TextButton(key: const Key('pickupConfirm'), onPressed: _submit, child: const Text('Confirm')),
+        ],
+      );
+}
+
+/// Orders handed over or cancelled today, newest first (collapsed by default).
+class _DoneToday extends StatelessWidget {
+  const _DoneToday({required this.orders});
+  final List<Order> orders;
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [...orders]..sort((a, b) => _doneAt(b).compareTo(_doneAt(a)));
+    final picked = orders.where((o) => o.status == OrderStatus.pickedUp).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AppCard(
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            key: const Key('doneToday'),
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            title: Text('Done today', style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+            subtitle: Text('$picked picked up · ${orders.length - picked} cancelled',
+                style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),
+            children: [
+              for (final o in sorted)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text('${o.code} · ${o.customerName}', style: AppText.body.copyWith(fontWeight: FontWeight.w600)),
+                  subtitle: Text(itemsSummary(o.items), style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400)),
+                  trailing: StatusBadge.forOrder(o.status),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static DateTime _doneAt(Order o) => o.history[o.status] ?? o.createdAt;
 }
 
 /// "To cook" counts per dish for orders not yet ready.
@@ -265,30 +385,66 @@ class VendorStockView extends StatelessWidget {
   const VendorStockView({super.key, required this.storeId});
   final String storeId;
 
+  void _open(BuildContext context, Widget screen) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
   @override
   Widget build(BuildContext context) {
     final repo = context.watch<QuickBiteRepository>();
+    final store = repo.store(storeId);
+    if (store == null) return const StallLoading();
     final menu = repo.menuFor(storeId);
     return Scaffold(
-      appBar: AppBar(title: const Text('Menu & stock'), automaticallyImplyLeading: false),
+      appBar: AppBar(
+        title: const Text('Menu & stock'),
+        automaticallyImplyLeading: false,
+        actions: [
+          TextButton.icon(
+            key: const Key('editStall'),
+            onPressed: () => _open(context, StallEditScreen(store: store)),
+            icon: const Icon(Icons.storefront_outlined),
+            label: const Text('Edit stall'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('addDish'),
+        onPressed: () => _open(context, DishEditScreen(storeId: storeId)),
+        icon: const Icon(Icons.add),
+        label: const Text('Add dish'),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96), // room for the Add dish button
         children: [
-          const Notice(icon: Icons.touch_app_outlined, child: Text('Turn a dish off when it runs out. Customers see "Sold out" right away.')),
-          for (final m in menu)
+          const Notice(
+            icon: Icons.touch_app_outlined,
+            child: Text('Tap a dish to change its name, price or photo. Turn it off when it runs out: customers see "Sold out" right away.'),
+          ),
+          if (menu.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: Text('No dishes yet. Tap "Add dish" to start your menu.', style: AppText.body.copyWith(color: AppColors.textMuted))),
+            ),
+          for (final (i, m) in menu.indexed)
             Container(
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
-              child: SwitchListTile(
-                key: Key('stock-${m.id}'),
+              child: ListTile(
+                key: Key('dish-${m.id}'),
                 contentPadding: EdgeInsets.zero,
+                onTap: () => _open(context, DishEditScreen(storeId: storeId, item: m)),
+                leading: IconTile(icon: iconForDish(m.name), photo: m.photo, size: 48, seed: i, dimmed: m.isSoldOut),
                 title: Text(m.name, style: AppText.body.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
                 subtitle: Text(
                   '${peso(m.price, whole: true)} · ${m.isSoldOut ? 'Sold out — hidden from orders' : m.remaining != null ? '${m.remaining} left today' : 'Available'}',
                   style: AppText.caption.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w400),
                 ),
-                value: m.isAvailable,
-                activeTrackColor: AppColors.success,
-                onChanged: (v) => repo.setItemAvailable(m.id, v),
+                trailing: Switch(
+                  key: Key('stock-${m.id}'),
+                  value: m.isAvailable,
+                  activeTrackColor: AppColors.success,
+                  onChanged: (v) => repo.setItemAvailable(m.id, v),
+                ),
               ),
             ),
         ],

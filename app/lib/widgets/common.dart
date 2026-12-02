@@ -1,3 +1,6 @@
+import 'dart:io' show File;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
@@ -106,10 +109,10 @@ class StatusBadge extends StatelessWidget {
 
 IconData iconForDish(String name) {
   final n = name.toLowerCase();
-  if (n.contains('adobo')) return Icons.set_meal_outlined;
   if (n.contains('talong') || n.contains('silog')) return Icons.egg_outlined;
   if (n.contains('sinigang') || n.contains('lomi')) return Icons.soup_kitchen_outlined;
-  if (n.contains('chicken')) return Icons.kebab_dining_outlined;
+  // Material has no drumstick icon: chicken dishes use a plated meal.
+  if (n.contains('adobo') || n.contains('chicken')) return Icons.dinner_dining_outlined;
   if (n.contains('pancit')) return Icons.ramen_dining_outlined;
   if (n.contains('water') || n.contains('juice') || n.contains('tea')) return Icons.local_drink_outlined;
   if (n.contains('coffee')) return Icons.local_cafe_outlined;
@@ -125,26 +128,47 @@ IconData iconForStore(StoreIcon i) => switch (i) {
       StoreIcon.noodles => Icons.ramen_dining_outlined,
     };
 
+/// Square tile with a photo (stall picture or food photo), or the icon when
+/// there is no photo or it cannot load.
 class IconTile extends StatelessWidget {
-  const IconTile({super.key, required this.icon, this.size = 64, this.seed = 0, this.dimmed = false});
+  const IconTile({super.key, required this.icon, this.photo, this.size = 64, this.seed = 0, this.dimmed = false});
   final IconData icon;
+  final String? photo;
   final double size;
   final int seed;
   final bool dimmed;
 
   @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: dimmed ? .4 : 1,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: AppColors.tiles[seed.abs() % AppColors.tiles.length],
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          child: Icon(icon, color: AppColors.primaryDark, size: size * .45),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final iconBox = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.tiles[seed.abs() % AppColors.tiles.length],
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Icon(icon, color: AppColors.primaryDark, size: size * .45),
+    );
+    return Opacity(
+      opacity: dimmed ? .4 : 1,
+      child: photo == null
+          ? iconBox
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: SizedBox(width: size, height: size, child: photoImage(photo!, fallback: iconBox)),
+            ),
+    );
+  }
+}
+
+/// A photo from a web URL (Supabase Storage, or a picked image on web) or a
+/// file on the phone (demo data). Shows [fallback] if it cannot load.
+Widget photoImage(String photo, {required Widget fallback, BoxFit fit = BoxFit.cover}) {
+  Widget onError(BuildContext _, Object _, StackTrace? _) => fallback;
+  if (kIsWeb || photo.startsWith('http') || photo.startsWith('blob:')) {
+    return Image.network(photo, fit: fit, errorBuilder: onError);
+  }
+  return Image.file(File(photo), fit: fit, errorBuilder: onError);
 }
 
 // ---------- Choice chip ----------

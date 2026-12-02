@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/repository.dart';
 import '../../data/seed.dart';
 import '../../state/session.dart';
 import '../../widgets/common.dart';
@@ -32,10 +33,11 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() => _submitted = true);
     if (!_form.currentState!.validate()) return;
-    final err = context.read<Session>().signIn(email: _email.text.trim(), password: _password.text);
+    final err = await context.read<Session>().signInAsync(email: _email.text.trim(), password: _password.text);
+    if (!mounted) return;
     setState(() => _error = err);
     // On success the router redirects to Home or the vendor dashboard.
   }
@@ -48,6 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDemo = context.read<QuickBiteRepository>().isDemo;
     return Scaffold(
       body: SafeArea(
         child: Form(
@@ -63,7 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text('Order ahead. Pick up on time.\nBatStateU Alangilan',
                   textAlign: TextAlign.center, style: AppText.body.copyWith(color: AppColors.textMuted)),
               const SizedBox(height: 28),
-              const FieldLabel('University email'),
+              const FieldLabel('Email'),
               TextFormField(
                 key: const Key('email'),
                 controller: _email,
@@ -102,6 +105,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text('New to QuickBite?', style: AppText.body.copyWith(color: AppColors.textMuted)),
                 TextButton(key: const Key('goSignUp'), onPressed: () => context.push('/signup'), child: const Text('Create an account')),
               ]),
+              if (!isDemo) ...[
+                const SizedBox(height: 8),
+                const Notice(
+                  icon: Icons.storefront_outlined,
+                  child: Text('Run a stall on campus? Tap "Create an account" and choose "I run a stall".'),
+                ),
+              ],
+              if (isDemo) ..._demoSection(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Demo accounts exist only in the in-memory demo data.
+  List<Widget> _demoSection() => [
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
@@ -127,19 +147,14 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 12),
               const Notice(
                 icon: Icons.science_outlined,
-                child: Text('Prototype: accounts, stalls and payments are demo data. No real money moves. Vendor accounts are set up by the QuickBite team.'),
+                child: Text('Demo: accounts, stalls and payments are sample data and reset when you close the app. No real money moves.'),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+      ];
 }
 
 String? validateEmail(String? v) {
   final t = v?.trim() ?? '';
-  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Enter your university email.';
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Enter a valid email address.';
   return null;
 }
 
