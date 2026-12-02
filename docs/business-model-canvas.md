@@ -1,6 +1,6 @@
 # Business Model Canvas: QuickBite Campus
 
-PreBite Solutions · ENGG 405 Technopreneurship · Draft for the final pitch (Dec 2026)
+PreBite Solutions · ENGG 405 Technopreneurship · Submitted version: `docs/submissions/Assignment 4 - BMC - PreBite Solutions.docx`
 
 > Status: draft from `business-model.md`, `market-validation.md` and `product-requirements.md`.
 > Commission 5% per order and pickup-slot fee ₱2: confirmed (Lance, Dec 2, 2026).
@@ -25,7 +25,7 @@ PreBite Solutions · ENGG 405 Technopreneurship · Draft for the final pitch (De
 
 ## 5. Revenue streams
 - 5% commission on each order, paid by the vendor.
-- Small pickup-slot fee per order (₱2 in the prototype), refunded if the customer cancels.
+- ₱2 pickup-slot fee per order, paid by the customer, refunded if the order is cancelled before cooking starts.
 
 ## 6. Key resources
 - The QuickBite Campus app and its backend (Supabase database, hosting).
