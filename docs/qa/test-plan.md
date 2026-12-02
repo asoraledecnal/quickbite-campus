@@ -1,6 +1,8 @@
 # Test Plan: QuickBite Campus MVP prototype v0.1
 
-> Made with the `qa-test-planner` skill. Related: [test cases](test-cases.md) · [regression suite](regression-suite.md) · [bug reports](bug-reports.md) · [test run 2026-11-17](test-run-2026-11-17.md)
+> Made with the `qa-test-planner` skill. Related: [test cases](test-cases.md) · [regression suite](regression-suite.md) · [bug reports](bug-reports.md) · [test run 2026-11-17](test-run-2026-11-17.md) · [test run 2026-12-02](test-run-2026-12-02.md)
+
+> **Update for v0.3 (Dec 2, 2026).** The backend, payments-out-of-scope and camera items below were written for v0.1. Since v0.3 the app has a live Supabase backend (sync between phones is now **in scope**), vendor menu editing with photos, stall owner sign-up and login by SR-Code / username. New cases: **TC-V3-001 to 013** in [test-cases.md](test-cases.md#v03-additions-dec-2-2026). Still out of scope: real payments, QR scanning, password reset. Usability / UAT with real users is still pending (see `docs/sdlc.md`).
 
 ## Executive summary
 

@@ -271,3 +271,87 @@ Runs login → sign-up → home → menu → order → payment → confirmed →
 1. View the menu in grayscale (Chrome DevTools → Rendering → Emulate vision deficiency → Achromatopsia). **Expected:** Sold-out items are still clear from the "Sold out" text and block icon.
 2. In DevTools, measure add buttons, steppers, slot chips and bottom-nav items. **Expected:** Each tap area is at least 48×48.
 3. Turn on a screen reader (TalkBack on Android). **Expected:** Slot chips read their time and "N left" / "Full"; the QR reads "Pickup QR code for QB-####".
+
+## v0.3 additions (Dec 2, 2026)
+
+Build: v0.3.x. Live tests use the Supabase build (`QuickBite-Campus-v0.3.x-supabase-arm64.apk`) on a real Android phone; "Auto" tests run in `test/vendor_menu_test.dart` = V.
+
+| ID | Title | Pri | Type | Auto |
+|---|---|---|---|---|
+| TC-V3-001 | Sign in with SR-Code or username | P0 | Functional | V |
+| TC-V3-002 | Username must be unique and valid | P1 | Negative | V |
+| TC-V3-003 | Vendor signs in with the stall name | P2 | Functional | V |
+| TC-V3-004 | Stall owner registers a stall | P0 | Functional | V |
+| TC-V3-005 | A stall waiting for approval takes no orders | P0 | Negative | V |
+| TC-V3-006 | Vendor adds a dish; customers see it | P0 | Functional | V |
+| TC-V3-007 | Vendor edits a dish and adds a photo | P0 | Functional | V |
+| TC-V3-008 | Vendor deletes a dish | P0 | Functional | V |
+| TC-V3-009 | Vendor changes stall name, picture and hours | P1 | Functional | V |
+| TC-V3-010 | Live order reaches the database | P0 | Functional (live) | |
+| TC-V3-011 | Order status updates on the customer's phone by itself | P0 | Functional (live) | |
+| TC-V3-012 | Wrong pickup code: stays open, does not show the right code | P1 | Negative | |
+| TC-V3-013 | No internet: clear message, no crash | P1 | Negative | |
+
+### TC-V3-001: Sign in with SR-Code or username
+**Priority:** P0 · **Type:** Functional
+1. Create an account as Student with SR-Code `23-xxxxx`. Sign out. **Expected:** Back on Login; the field says "Email, SR-Code or username".
+2. Type the SR-Code and password, tap **Sign in**. **Expected:** Home opens for that account.
+3. Repeat with a wrong password. **Expected:** "Wrong login or password."
+
+### TC-V3-002: Username must be unique and valid
+**Priority:** P1 · **Type:** Negative
+1. Sign up with a username already used (any letter case). **Expected:** "That username or SR-Code is already used..."
+2. Sign up with `a b` or `x@y`. **Expected:** "Use 3 to 30 letters, numbers, dots, dashes or underscores (no spaces)."
+
+### TC-V3-003: Vendor signs in with the stall name
+**Priority:** P2 · **Type:** Functional
+1. On Login type `Rice Meals Stall` (any case) and the vendor password. **Expected:** Vendor dashboard of Rice Meals Stall.
+
+### TC-V3-004: Stall owner registers a stall
+**Priority:** P0 · **Type:** Functional
+1. Create an account → **I run a stall**. Fill owner name, email, password, stall name, location, hours. **Expected:** Field labels change to "Your name (owner)", "Email"; hours show "Opens / Closes".
+2. Tap **Register my stall**. **Expected (live):** Vendor dashboard with "Waiting for approval". **Expected (demo):** dashboard, stall open right away.
+3. As a customer on another phone, open Home. **Expected (live):** the new stall is not listed until the team sets `approved = true`.
+
+### TC-V3-005: A stall waiting for approval takes no orders
+**Priority:** P0 · **Type:** Negative
+1. With an unapproved stall, try to order from it (e.g. by direct database call). **Expected:** Server refuses: "... is not open on QuickBite yet."
+
+### TC-V3-006: Vendor adds a dish; customers see it
+**Priority:** P0 · **Type:** Functional
+1. Vendor → Menu & stock → **Add dish**: name, category chip, price 85, no limit → **Add to menu**. **Expected:** "... added to your menu."; dish in the list.
+2. Customer opens the stall. **Expected:** the dish shows at ₱85 (live: within a few seconds, no restart).
+
+### TC-V3-007: Vendor edits a dish and adds a photo
+**Priority:** P0 · **Type:** Functional
+1. Tap a dish → photo area → **Take a photo** (or gallery) → confirm. **Expected:** photo shows in the form.
+2. Change the price → **Save changes**. **Expected:** "Changes saved."; new price and photo in the list and on the customer menu.
+
+### TC-V3-008: Vendor deletes a dish
+**Priority:** P0 · **Type:** Functional
+1. Add a dish, then open it → **Delete dish** → **Delete**. **Expected:** "... deleted."; gone from the vendor list and the customer menu; (live) row erased in `menu_items`.
+2. Delete a dish that is in a past order. **Expected:** same for the vendor and customers; the past order still shows the dish name and price.
+
+### TC-V3-009: Vendor changes stall name, picture and hours
+**Priority:** P1 · **Type:** Functional
+1. Menu & stock → **Edit stall** → new name, picture, hours → **Save**. **Expected:** "Stall saved."; Home shows the new name, picture and hours; pickup slots follow the new hours.
+2. Set closing before opening. **Expected:** "Closing time must be after opening time."
+
+### TC-V3-010: Live order reaches the database
+**Priority:** P0 · **Type:** Functional (live)
+1. As a customer, order 2 dishes, pick a slot, pay (demo). **Expected:** Order confirmed with a QB-#### code.
+2. In Supabase, check `orders` and `order_items`. **Expected:** one order with the right customer, role, slot id in Manila time, subtotal, ₱2 fee, payment "succeeded", and the dishes.
+
+### TC-V3-011: Order status updates on the customer's phone by itself
+**Priority:** P0 · **Type:** Functional (live)
+1. Keep the customer on Order tracking. On the vendor phone tap **Start preparing**. **Expected:** within a few seconds the customer screen shows "Preparing your food" with the time, without any tap.
+
+### TC-V3-012: Wrong pickup code
+**Priority:** P1 · **Type:** Negative
+1. Vendor → order Ready → **Confirm pickup** → type a wrong code → Confirm. **Expected:** dialog stays open; "Wrong code. Ask the customer to show it again."; the right code is not shown.
+2. Type the right code in small letters. **Expected:** "QB-#### handed over."; order moves to Done today.
+
+### TC-V3-013: No internet
+**Priority:** P1 · **Type:** Negative
+1. Turn off data and Wi-Fi; try to sign in or sign up. **Expected:** "No internet connection. Check your data or Wi-Fi and try again."; no crash.
+2. Open the app offline with a saved login. **Expected:** the app opens (login or loading screen), not a blank screen.
