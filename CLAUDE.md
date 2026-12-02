@@ -47,6 +47,10 @@ Starter skills live in `.claude/skills/`. Claude Code loads them automatically. 
 | `payment-mock` | Payment screens and the GCash / Maya mock or sandbox | Starter |
 | `survey-analysis` | Updating survey numbers from a new Google Form export | Starter |
 | `flutter-build-responsive-layout` | Layouts that must work on every phone size (official Flutter skill; don't lock orientation) | Installed from flutter/agent-plugins (BSD-3), see its SOURCE.md |
+| `flutter-add-integration-test` | Tests that tap through the real app on a phone (`integration_test/`). Put the driver hook in a test entry file, never in `lib/main.dart` | Installed from flutter/agent-plugins (BSD-3) |
+| `flutter-fix-layout-issues` | "RenderFlex overflowed", unbounded height/width errors | Installed from flutter/agent-plugins (BSD-3) |
+| `flutter-apply-architecture-best-practices` | Adding the backend or a big feature. Guidance only: keep the current `features/`, `data/`, `domain/` layout unless the team decides to restructure | Installed from flutter/agent-plugins (BSD-3) |
+| `ui-ux-pro-max` | UX rule checks (`--domain ux`), Flutter UI guidance (`--stack flutter`), pre-delivery checklist. **Never** let it replace `docs/design-system.md` colors/fonts | Installed from nextlevelbuilder (MIT), see its SOURCE.md |
 | `qa-test-planner` | Test plans, manual test cases, regression suites, bug reports (call it by name: `/qa-test-planner`) | Installed from softaworks/agent-toolkit (MIT), see its SOURCE.md |
 
 Suggested order: `design-system` → `hifi-design` → (choose stack) → `data-model` → `order-logic` → `flutter-screen` → `payment-mock`.
