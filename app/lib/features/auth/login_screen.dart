@@ -61,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const Center(child: QuickBiteLogo()),
               const SizedBox(height: 14),
-              const Text('QuickBite Campus', textAlign: TextAlign.center, style: AppText.h1),
+              const Text('QuickBite', textAlign: TextAlign.center, style: AppText.h1),
               const SizedBox(height: 4),
               Text('Order ahead. Pick up on time.\nBatStateU Alangilan',
                   textAlign: TextAlign.center, style: AppText.body.copyWith(color: AppColors.textMuted)),

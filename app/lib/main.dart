@@ -95,7 +95,7 @@ class _QuickBiteAppState extends State<QuickBiteApp> {
           Provider<PaymentGateway>.value(value: widget.payments),
         ],
         child: MaterialApp.router(
-          title: 'QuickBite Campus',
+          title: 'QuickBite',
           debugShowCheckedModeBanner: false,
           theme: buildAppTheme(),
           routerConfig: _router,

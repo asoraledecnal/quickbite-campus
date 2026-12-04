@@ -39,6 +39,7 @@ Plan → Requirements → Design → Build → Test → Release → Feedback ─
 | 0.3.1 | Dec 2, 2026 | Fix found in the live test: lists came out in reverse order | Fixed the same day |
 | 0.3.2 | Dec 2, 2026 | Show the confirmed ₱2 pickup-slot fee before paying | Released with both APKs |
 | 0.3.3 | Dec 4, 2026 | Owner feedback: typing the pickup code was a hassle. Vendor taps "Picked up" or customer taps "I got my food" | 55 automated tests pass |
+| 0.3.4 | Dec 4, 2026 | App renamed to QuickBite with the new app icon | 55 automated tests pass; released with both APKs |
 
 Each version is a git tag, and the 0.x.0 versions have a GitHub Release with
 the APK, so any version shown in a demo can be installed again.

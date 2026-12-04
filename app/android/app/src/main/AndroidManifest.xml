@@ -2,7 +2,7 @@
     <!-- Needed in release builds to reach Supabase (debug builds add it on their own). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="QuickBite Campus"
+        android:label="QuickBite"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -8,6 +8,13 @@ APK names: `QuickBite-Campus-v<version>-<backend>-arm64.apk`
 - `supabase` = live database (needs `app/env.json`, not in git)
 - `lunchtime-demo` = demo data, clock starts at 11:30 so the stalls are open
 
+## 0.3.4 (Dec 4, 2026)
+
+- The app is now called **QuickBite** (name under the icon and on the login
+  screen).
+- New app icon from the QuickBite logo (orange tile, bag with check, clock),
+  with an adaptive icon for Android 8 and newer.
+
 ## 0.3.3 (Dec 4, 2026)
 
 - Pickup without typing the code. The vendor taps **Picked up** and answers

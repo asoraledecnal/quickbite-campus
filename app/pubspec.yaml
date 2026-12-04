@@ -1,8 +1,8 @@
 name: quickbite_campus
-description: "QuickBite Campus — order canteen food ahead at BatStateU Alangilan. By PreBite Solutions."
+description: "QuickBite — order canteen food ahead at BatStateU Alangilan. By PreBite Solutions."
 publish_to: 'none'
 
-version: 0.3.3+6
+version: 0.3.4+7
 
 environment:
   sdk: ^3.14.0
