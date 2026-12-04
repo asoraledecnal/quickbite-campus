@@ -31,7 +31,7 @@ PreBite Solutions · ENGG 405 Technopreneurship · Submitted version: `docs/subm
 - The QuickBite Campus app and its backend (Supabase database, hosting).
 - The PreBite Solutions team (development, operations, marketing, finance).
 - Partner stalls and their menus.
-- Customer and vendor survey data.
+- Customer survey (47 valid responses) and a paper survey of 2 vendors.
 
 ## 7. Key activities
 - Developing and maintaining the app.
@@ -41,12 +41,12 @@ PreBite Solutions · ENGG 405 Technopreneurship · Submitted version: `docs/subm
 
 ## 8. Key partners
 - Canteen and campus food stall owners.
-- Digital wallet providers: GCash and Maya (through a payment gateway).
+- QR Ph payment provider: GCash, Maya and banks (through a payment gateway).
 - BatStateU Alangilan administration (permission to operate on campus).
 - Student organizations (promotion).
 
 ## 9. Cost structure
 - App hosting and database (Supabase free plan during the pilot).
-- Payment processing fees for GCash / Maya (who pays: to decide).
+- QR Ph merchant fee on each payment, paid by PreBite out of its 5% commission. Customers pay no extra fee (BSP: no fees to customers on QR Ph P2M). The rate depends on the provider; not yet quoted.
 - Vendor onboarding and support.
 - Campus marketing materials.

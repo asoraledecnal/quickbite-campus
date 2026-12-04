@@ -10,10 +10,10 @@
 ## Costs to estimate
 
 - App hosting and database
-- Payment processing fees (GCash / Maya)
+- QR Ph merchant fee per payment, paid by PreBite from the 5% commission (rate depends on the provider; get a quote)
 - Vendor onboarding and support
 - Marketing on campus
 
 ## To decide
 
-- Who absorbs payment processing fees
+- ~~Who absorbs payment processing fees~~: PreBite, as the merchant that receives QR Ph payments; customers pay no extra fee (Lance, Dec 4, 2026)
