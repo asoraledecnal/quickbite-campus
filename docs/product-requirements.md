@@ -19,6 +19,7 @@ Updated for v0.3 (Dec 2, 2026). What changed since v0.1 is marked **(v0.3)**.
 - As a customer, I can choose a pickup time slot so my food is ready when I arrive.
 - As a customer, I can pay with my phone (GCash / Maya).
 - As a customer, I get an order code / QR to show at pickup.
+- **(v0.3.3)** As a customer, I can tap "I got my food" once the stall hands me my order, which finishes it.
 - As a customer, I can see my order status (received, preparing, ready), and it updates by itself.
 - As a customer, I can cancel an order before the vendor starts preparing it, and get any pickup-slot fee back.
 - **(v0.3)** As a customer, I can sign in with my email, my SR-Code or a username I chose.
@@ -27,7 +28,7 @@ Updated for v0.3 (Dec 2, 2026). What changed since v0.1 is marked **(v0.3)**.
 - As a vendor, I can see incoming orders grouped by pickup slot.
 - As a vendor, I can see how many of each dish are ordered so I can plan cooking.
 - As a vendor, I can mark a dish sold out or available.
-- As a vendor, I can mark an order ready and confirm pickup by entering the code.
+- As a vendor, I can mark an order ready, then tap "Picked up" (one confirmation pop-up, no code to type) once the customer has the food.
 - **(v0.3)** As a stall owner, I can register my stall in the app; it appears to customers once the QuickBite team approves it.
 - **(v0.3)** As a vendor, I can add, edit and delete dishes (name, category, price, daily limit).
 - **(v0.3)** As a vendor, I can take or choose a photo of each dish.

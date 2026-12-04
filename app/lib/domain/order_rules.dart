@@ -75,9 +75,13 @@ abstract final class OrderRules {
   /// Rule 3: customers can cancel only while status is placed.
   static bool customerCanCancel(Order o) => o.status == OrderStatus.placed;
 
-  /// Allowed moves. Vendors move orders forward; customers can only cancel.
+  /// Allowed moves. Vendors move orders forward. Customers can cancel a new
+  /// order, and once it is ready they can say they got their food.
   static bool canTransition(OrderStatus from, OrderStatus to, {required bool byVendor}) {
-    if (!byVendor) return from == OrderStatus.placed && to == OrderStatus.cancelled;
+    if (!byVendor) {
+      return (from == OrderStatus.placed && to == OrderStatus.cancelled) ||
+          (from == OrderStatus.ready && to == OrderStatus.pickedUp);
+    }
     return switch ((from, to)) {
       (OrderStatus.placed, OrderStatus.preparing) => true,
       (OrderStatus.preparing, OrderStatus.ready) => true,
@@ -86,9 +90,9 @@ abstract final class OrderRules {
     };
   }
 
-  /// Rule 4: pickup is confirmed with the order's code. Case and spaces don't matter.
-  static bool codeMatches(Order o, String entered) =>
-      o.code.toUpperCase() == entered.trim().toUpperCase().replaceAll(' ', '');
+  /// Rule 4: a ready order is finished when the vendor taps "Picked up" or the
+  /// customer taps "I got my food". Nobody types the code; the customer still
+  /// shows it so the vendor hands the food to the right person.
 
   /// Amount refunded when a customer cancels.
   /// Rule 3 says the slot fee is refunded. Since nothing is cooked yet while

@@ -21,7 +21,7 @@ flowchart LR
     V2 --> V3[See dish counts and cook]
     V2 --> V4[Toggle sold-out items]
     V3 --> V5[Mark order ready]
-    V5 --> V6[Confirm pickup with code / QR]
+    V5 --> V6[Tap Picked up, or the customer taps I got my food]
 ```
 
 ## Order status

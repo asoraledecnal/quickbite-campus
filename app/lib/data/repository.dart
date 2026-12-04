@@ -45,7 +45,9 @@ abstract class QuickBiteRepository extends ChangeNotifier {
 
   void cancelOrder(String orderId, AppUser by);
   void advanceOrder(String orderId);
-  bool confirmPickup(String orderId, String code);
+  /// Ready → picked up. [byVendor] false = the customer confirms it.
+  /// Throws [OrderRuleException] when the order is not ready.
+  void markPickedUp(String orderId, {required bool byVendor});
   void setItemAvailable(String itemId, bool available);
   void setStoreOpen(String storeId, bool open);
 
@@ -308,13 +310,14 @@ class DemoRepository extends QuickBiteRepository {
   }
 
   @override
-  bool confirmPickup(String orderId, String code) {
+  void markPickedUp(String orderId, {required bool byVendor}) {
     final o = order(orderId)!;
-    if (o.status != OrderStatus.ready || !OrderRules.codeMatches(o, code)) return false;
+    if (!OrderRules.canTransition(o.status, OrderStatus.pickedUp, byVendor: byVendor)) {
+      throw OrderRuleException('This order is not ready for pickup.');
+    }
     o.status = OrderStatus.pickedUp;
     o.history[OrderStatus.pickedUp] = _now();
     notifyListeners();
-    return true;
   }
 
   @override

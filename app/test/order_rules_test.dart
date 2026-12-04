@@ -106,7 +106,7 @@ void main() {
   });
 
   group('Rule 4: status machine and pickup code', () {
-    test('vendor moves placed → preparing → ready → pickedUp with the right code', () async {
+    test('vendor moves placed → preparing → ready → pickedUp, no code typed', () async {
       session
         ..add(repo.menuItem('m1')!)
         ..selectSlot(openSlot().id);
@@ -114,17 +114,33 @@ void main() {
       expect(o.status, OrderStatus.placed);
       repo.advanceOrder(o.id);
       expect(o.status, OrderStatus.preparing);
-      expect(repo.confirmPickup(o.id, o.code), isFalse, reason: 'not ready yet');
+      expect(() => repo.markPickedUp(o.id, byVendor: true), throwsA(isA<OrderRuleException>()), reason: 'not ready yet');
       repo.advanceOrder(o.id);
       expect(o.status, OrderStatus.ready);
-      expect(repo.confirmPickup(o.id, 'QB-0000'), isFalse);
-      expect(repo.confirmPickup(o.id, o.code.toLowerCase()), isTrue);
+      repo.markPickedUp(o.id, byVendor: true);
       expect(o.status, OrderStatus.pickedUp);
+      expect(o.history[OrderStatus.pickedUp], isNotNull);
       expect(() => repo.advanceOrder(o.id), throwsA(isA<OrderRuleException>()));
+    });
+
+    test('customer confirms pickup once the order is ready', () async {
+      session
+        ..add(repo.menuItem('m1')!)
+        ..selectSlot(openSlot().id);
+      final o = await session.payAndPlace(PaymentMethod.gcash);
+      expect(() => repo.markPickedUp(o.id, byVendor: false), throwsA(isA<OrderRuleException>()), reason: 'still placed');
+      repo
+        ..advanceOrder(o.id)
+        ..advanceOrder(o.id);
+      repo.markPickedUp(o.id, byVendor: false);
+      expect(o.status, OrderStatus.pickedUp);
+      expect(() => repo.markPickedUp(o.id, byVendor: false), throwsA(isA<OrderRuleException>()), reason: 'already done');
     });
 
     test('customers cannot move orders forward', () {
       expect(OrderRules.canTransition(OrderStatus.placed, OrderStatus.preparing, byVendor: false), isFalse);
+      expect(OrderRules.canTransition(OrderStatus.preparing, OrderStatus.ready, byVendor: false), isFalse);
+      expect(OrderRules.canTransition(OrderStatus.ready, OrderStatus.pickedUp, byVendor: false), isTrue);
       expect(OrderRules.canTransition(OrderStatus.placed, OrderStatus.cancelled, byVendor: false), isTrue);
       expect(OrderRules.canTransition(OrderStatus.preparing, OrderStatus.cancelled, byVendor: false), isFalse);
     });

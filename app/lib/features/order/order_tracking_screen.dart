@@ -37,6 +37,26 @@ class OrderTrackingScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _gotFood(BuildContext context, Order order) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Got your food?'),
+        content: const Text('Tap Yes once the stall has handed you your order. This finishes the order.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not yet')),
+          TextButton(key: const Key('gotFoodConfirm'), onPressed: () => Navigator.pop(c, true), child: const Text('Yes, I got it')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      context.read<QuickBiteRepository>().markPickedUp(order.id, byVendor: false);
+    } on OrderRuleException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   void _showCode(BuildContext context, Order order) => showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
@@ -61,7 +81,7 @@ class OrderTrackingScreen extends StatelessWidget {
       OrderStatus.preparing => (AppColors.primarySoft, Icons.soup_kitchen_outlined, 'Preparing your food',
           'Be at ${store.name} between ${slotRange(slot.start, slot.end)}.'),
       OrderStatus.ready => (AppColors.accent, Icons.notifications_active, 'Ready for pickup',
-          'Go to ${store.name}, ${store.location}. Show code ${order.code}.'),
+          'Go to ${store.name}, ${store.location}. Show code ${order.code}, then tap "I got my food".'),
       OrderStatus.pickedUp => (AppColors.successSoft, Icons.done_all, 'Picked up', 'Enjoy your meal!'),
       OrderStatus.cancelled => (AppColors.disabledSoft, Icons.block, 'Cancelled',
           '${peso(OrderRules.refundOnCancel(order))} refunded to ${order.payment?.method.label ?? 'your wallet'} (demo).'),
@@ -74,7 +94,7 @@ class OrderTrackingScreen extends StatelessWidget {
       (OrderStatus.ready, Icons.shopping_bag_outlined, 'Ready for pickup',
           '${_t(order.history[OrderStatus.ready])}${order.history[OrderStatus.ready] != null ? ' · ' : ''}Pickup ${slotRange(slot.start, slot.end)}'),
       (OrderStatus.pickedUp, Icons.done_all, 'Picked up',
-          order.history[OrderStatus.pickedUp] != null ? _t(order.history[OrderStatus.pickedUp]) : 'Vendor scans your code'),
+          order.history[OrderStatus.pickedUp] != null ? _t(order.history[OrderStatus.pickedUp]) : 'Tap "I got my food" or the stall marks it'),
     ];
 
     return Scaffold(
@@ -133,11 +153,22 @@ class OrderTrackingScreen extends StatelessWidget {
       ),
       bottomNavigationBar: order.isActive
           ? BottomBar(
-              child: OutlinedButton.icon(
-                onPressed: () => _showCode(context, order),
-                icon: const Icon(Icons.qr_code_2),
-                label: const Text('Show pickup code'),
-              ),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (s == OrderStatus.ready) ...[
+                  FilledButton.icon(
+                    key: const Key('gotFood'),
+                    onPressed: () => _gotFood(context, order),
+                    icon: const Icon(Icons.done_all),
+                    label: const Text('I got my food'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                OutlinedButton.icon(
+                  onPressed: () => _showCode(context, order),
+                  icon: const Icon(Icons.qr_code_2),
+                  label: const Text('Show pickup code'),
+                ),
+              ]),
             )
           : null,
     );

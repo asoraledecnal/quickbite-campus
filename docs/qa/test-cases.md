@@ -41,7 +41,7 @@ Common preconditions unless stated: fresh app start (seed data), Chrome at 360×
 | TC-TRK-004 | Orders tab lists active and past orders | P1 | Functional | |
 | TC-VEN-001 | Vendor sees orders by slot and To-cook counts | P0 | Functional | W |
 | TC-VEN-002 | Start preparing → Mark ready | P0 | State transition | R, W |
-| TC-VEN-003 | Confirm pickup with the right and wrong code | P0 | Functional | R |
+| TC-VEN-003 | Finish a ready order (vendor or customer), no code typed | P0 | Functional | R |
 | TC-VEN-004 | Sold-out toggle reaches customers | P0 | Integration | W |
 | TC-VEN-005 | Pause orders stops new orders | P0 | Functional | R (fixed BUG-001) |
 | TC-UI-001 | Screens match hi-fi and design tokens | P1 | UI | |
@@ -232,13 +232,16 @@ Common preconditions unless stated: fresh app start (seed data), Chrome at 360×
 ### TC-VEN-002: Start preparing → Mark ready
 **Priority:** P0 · **Type:** State transition
 1. On QB-4826 tap **Start preparing**. **Expected:** Badge "Preparing", button changes to **Mark ready**; "To prepare" count unchanged.
-2. Tap **Mark ready**. **Expected:** Gold "Ready" badge, **Confirm pickup** button; "Ready" stat +1; QB-4826's dishes leave the To-cook box.
+2. Tap **Mark ready**. **Expected:** Gold "Ready" badge, **Picked up** button; "Ready" stat +1; QB-4826's dishes leave the To-cook box.
 
-### TC-VEN-003: Confirm pickup with the right and wrong code
+### TC-VEN-003: Finish a ready order (vendor or customer), no code typed
 **Priority:** P0 · **Type:** Functional
-**Test data:** wrong `QB-0000`; right `qb-4826` (lower case, to check case is ignored)
-1. On a Ready order tap **Confirm pickup**, enter `QB-0000`, **Confirm**. **Expected:** "Code does not match QB-4826…"; order stays Ready.
-2. Repeat with `qb-4826`. **Expected:** "QB-4826 handed over."; the order leaves the list.
+Changed in v0.3.3: nobody types the pickup code any more.
+1. On a Ready order tap **Picked up**. **Expected:** pop-up "QB-4826 picked up?" with **Not yet** / **Yes, picked up**; no text field.
+2. Tap **Not yet**. **Expected:** order stays Ready.
+3. Tap **Picked up** → **Yes, picked up**. **Expected:** "QB-4826 picked up."; the order moves to Done today; the customer's tracking shows "Picked up".
+4. Customer side: on another Ready order, Order tracking shows **I got my food**. Tap it → **Yes, I got it**. **Expected:** status "Picked up"; the vendor's list moves the order to Done today.
+5. The **I got my food** button does not show while the order is New or Preparing.
 
 ### TC-VEN-004: Sold-out toggle reaches customers
 **Priority:** P0 · **Type:** Integration
@@ -346,10 +349,8 @@ Build: v0.3.x. Live tests use the Supabase build (`QuickBite-Campus-v0.3.x-supab
 **Priority:** P0 · **Type:** Functional (live)
 1. Keep the customer on Order tracking. On the vendor phone tap **Start preparing**. **Expected:** within a few seconds the customer screen shows "Preparing your food" with the time, without any tap.
 
-### TC-V3-012: Wrong pickup code
-**Priority:** P1 · **Type:** Negative
-1. Vendor → order Ready → **Confirm pickup** → type a wrong code → Confirm. **Expected:** dialog stays open; "Wrong code. Ask the customer to show it again."; the right code is not shown.
-2. Type the right code in small letters. **Expected:** "QB-#### handed over."; order moves to Done today.
+### TC-V3-012: Wrong pickup code (retired in v0.3.3)
+The code is no longer typed; see TC-VEN-003. Kept so the 0.3.0 test run still points somewhere.
 
 ### TC-V3-013: No internet
 **Priority:** P1 · **Type:** Negative

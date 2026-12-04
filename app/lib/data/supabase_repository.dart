@@ -472,14 +472,16 @@ class SupabaseRepository extends QuickBiteRepository {
   }
 
   @override
-  bool confirmPickup(String orderId, String code) {
+  void markPickedUp(String orderId, {required bool byVendor}) {
     final o = order(orderId)!;
-    if (o.status != OrderStatus.ready || !OrderRules.codeMatches(o, code)) return false;
+    if (!OrderRules.canTransition(o.status, OrderStatus.pickedUp, byVendor: byVendor)) {
+      throw OrderRuleException('This order is not ready for pickup.');
+    }
     o.status = OrderStatus.pickedUp;
     o.history[OrderStatus.pickedUp] = _now();
     notifyListeners();
-    _serverAction(() => _db.rpc('confirm_pickup', params: {'p_order': orderId, 'p_code': code}));
-    return true;
+    // The server checks that the caller is this stall's vendor or the customer.
+    _serverAction(() => _db.rpc('mark_picked_up', params: {'p_order': orderId}));
   }
 
   @override

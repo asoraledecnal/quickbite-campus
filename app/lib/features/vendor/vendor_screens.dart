@@ -48,12 +48,24 @@ class VendorOrdersView extends StatelessWidget {
   final String storeId;
 
   Future<void> _confirmPickup(BuildContext context, Order order) async {
-    final done = await showDialog<bool>(
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => _PickupCodeDialog(order: order, repo: context.read<QuickBiteRepository>()),
+      builder: (c) => AlertDialog(
+        title: Text('${order.code} picked up?'),
+        content: Text('Tap Yes once ${order.customerName} has the food. This finishes the order.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not yet')),
+          TextButton(key: const Key('pickupConfirm'), onPressed: () => Navigator.pop(c, true), child: const Text('Yes, picked up')),
+        ],
+      ),
     );
-    if (done != true || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${order.code} handed over.')));
+    if (ok != true || !context.mounted) return;
+    try {
+      context.read<QuickBiteRepository>().markPickedUp(order.id, byVendor: true);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${order.code} picked up.')));
+    } on OrderRuleException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -188,65 +200,6 @@ class StallLoading extends StatelessWidget {
       );
 }
 
-/// Pickup check. A wrong code keeps the dialog open with an error under the
-/// field, and the error never shows the right code.
-class _PickupCodeDialog extends StatefulWidget {
-  const _PickupCodeDialog({required this.order, required this.repo});
-  final Order order;
-  final QuickBiteRepository repo;
-
-  @override
-  State<_PickupCodeDialog> createState() => _PickupCodeDialogState();
-}
-
-class _PickupCodeDialogState extends State<_PickupCodeDialog> {
-  final _ctrl = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (_ctrl.text.trim().isEmpty) {
-      setState(() => _error = 'Type the code first.');
-      return;
-    }
-    if (widget.repo.confirmPickup(widget.order.id, _ctrl.text)) {
-      Navigator.pop(context, true);
-    } else {
-      setState(() => _error = 'Wrong code. Ask the customer to show it again.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Confirm pickup'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Type the code the customer shows you. QR scanning comes in a later build.',
-              style: AppText.body.copyWith(color: AppColors.textMuted)),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('pickupCode'),
-            controller: _ctrl,
-            autofocus: true,
-            textCapitalization: TextCapitalization.characters,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(hintText: 'QB-0000', errorText: _error),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          TextButton(key: const Key('pickupConfirm'), onPressed: _submit, child: const Text('Confirm')),
-        ],
-      );
-}
-
 /// Orders handed over or cancelled today, newest first (collapsed by default).
 class _DoneToday extends StatelessWidget {
   const _DoneToday({required this.orders});
@@ -345,8 +298,8 @@ class _VendorOrderCard extends StatelessWidget {
       OrderStatus.ready => OutlinedButton.icon(
           key: Key('handover-${order.code}'),
           onPressed: onPickup,
-          icon: const Icon(Icons.qr_code_scanner),
-          label: const Text('Confirm pickup'),
+          icon: const Icon(Icons.done_all),
+          label: const Text('Picked up'),
         ),
       _ => null,
     };

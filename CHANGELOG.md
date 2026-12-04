@@ -8,6 +8,15 @@ APK names: `QuickBite-Campus-v<version>-<backend>-arm64.apk`
 - `supabase` = live database (needs `app/env.json`, not in git)
 - `lunchtime-demo` = demo data, clock starts at 11:30 so the stalls are open
 
+## 0.3.3 (Dec 4, 2026)
+
+- Pickup without typing the code. The vendor taps **Picked up** and answers
+  one pop-up, or the customer taps **I got my food** on the tracking screen
+  once the order is ready. Either one finishes the order. The customer still
+  shows the code so the vendor hands the food to the right person.
+- Database: `supabase/migrations/004_pickup_without_code.sql` (new
+  `mark_picked_up` function; run on the live project Dec 4).
+
 ## 0.3.2 (Dec 2, 2026)
 
 - The ₱2 pickup-slot fee (now confirmed, with the 5% vendor commission) is

@@ -293,7 +293,7 @@ begin
   update orders set status = nxt, history = history || jsonb_build_object(nxt, now()) where id = p_order;
 end $$;
 
--- Vendor: ready -> pickedUp when the customer's code matches.
+-- Vendor: ready -> pickedUp when the customer's code matches (used by v0.3.2 and older).
 create or replace function public.confirm_pickup(p_order uuid, p_code text) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -303,10 +303,22 @@ begin
   return found;
 end $$;
 
+-- Vendor or customer: ready -> pickedUp, no code typed (v0.3.3).
+create or replace function public.mark_picked_up(p_order uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update orders set status = 'pickedUp', history = history || jsonb_build_object('pickedUp', now())
+  where id = p_order and status = 'ready'
+    and (store_id = public.my_store() or customer_id = auth.uid());
+  if not found then raise exception 'This order is not ready for pickup.'; end if;
+end $$;
+
 grant execute on function public.place_order(text, text, timestamptz, jsonb, text, boolean) to authenticated;
 grant execute on function public.cancel_order(uuid)          to authenticated;
 grant execute on function public.advance_order(uuid)         to authenticated;
 grant execute on function public.confirm_pickup(uuid, text)  to authenticated;
+revoke execute on function public.mark_picked_up(uuid) from public, anon;
+grant execute on function public.mark_picked_up(uuid)        to authenticated;
 grant execute on function public.stock_today()               to authenticated;
 grant execute on function public.slot_counts()               to authenticated;
 

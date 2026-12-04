@@ -37,6 +37,8 @@ Plan → Requirements → Design → Build → Test → Release → Feedback ─
 | 0.2.0 | Dec 2, 2026 | Prepare the code for a real backend (test build only) | Same screens, Supabase-ready |
 | 0.3.0 | Dec 2, 2026 | Live database, stall owner sign-up, vendor menu tools (add, edit, delete dishes, photos, hours), login with SR-Code or username | 54 automated tests; first live order placed from a phone (QB-2878) with live status updates |
 | 0.3.1 | Dec 2, 2026 | Fix found in the live test: lists came out in reverse order | Fixed the same day |
+| 0.3.2 | Dec 2, 2026 | Show the confirmed ₱2 pickup-slot fee before paying | Released with both APKs |
+| 0.3.3 | Dec 4, 2026 | Owner feedback: typing the pickup code was a hassle. Vendor taps "Picked up" or customer taps "I got my food" | 55 automated tests pass |
 
 Each version is a git tag, and the 0.x.0 versions have a GitHub Release with
 the APK, so any version shown in a demo can be installed again.
